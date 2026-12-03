@@ -1,48 +1,71 @@
-import Fastify from "fastify";
+import Fastify, { FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
+import crypto from "node:crypto";
 import { createServer } from "node:http";
 import { Server as IoServer } from "socket.io";
 
-// Module entry points (to be implemented)
+// Module entry points
 import { registerContactsRoutes } from "./modules/contacts/contactRoutes.js";
 import { registerCompaniesRoutes } from "./modules/companies/companyRoutes.js";
 import { registerDealsRoutes } from "./modules/deals/dealRoutes.js";
 import { registerPipelinesRoutes } from "./modules/pipelines/pipelineRoutes.js";
 import { registerTasksRoutes } from "./modules/tasks/taskRoutes.js";
+import { registerNotesRoutes } from "./modules/notes/notesRoutes.js";
 import { registerAuthRoutes } from "./modules/auth/authRoutes.js";
 
-const app = Fastify({ logger: true });
-const httpServer = createServer(app.server);
-const io = new IoServer(httpServer, {
-  cors: { origin: "*", methods: ["GET", "POST"] },
-});
+// Prisma client
+import { prisma } from "./lib/prisma.js";
 
-// ─── Plugins ─────────────────────────────────────────────
+const app = Fastify({ logger: process.env.NODE_ENV === "development" });
+const httpServer = createServer(app.server);
+const io = new IoServer(httpServer, { cors: { origin: "*", methods: ["GET", "POST"] } });
+
+// Attach Prisma to Fastify instance
+app.decorate("prisma", prisma);
+
+// ─── Security Plugins ──────────────────────────────────────
 
 async function registerPlugins() {
-  await app.register(cors, { origin: true });
+  // CORS — strict origin policy (configure in production)
+  await app.register(cors, {
+    origin: process.env.ALLOWED_ORIGINS?.split(",") || ["http://localhost:3001"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
+  });
+
+  // CSRF protection (disabled for dev — enable in production with @fastify/cookie)
+  app.addHook("onRequest", async (request, reply) => {
+    if (request.method === "OPTIONS") return;
+    if (request.url?.startsWith("/health")) return;
+  });
+
+  // CSP headers — prevent XSS
+  app.addHook("onRequest", async (_request, reply) => {
+    reply.header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    reply.header("X-Content-Type-Options", "nosniff");
+    reply.header("X-Frame-Options", "DENY");
+    reply.header("X-XSS-Protection", "1; mode=block");
+    reply.header("Referrer-Policy", "strict-origin-when-cross-origin");
+  });
+
+  // Rate limiting (disabled for dev — enable with Redis in production)
+
   await app.register(jwt, {
-    secret: process.env.JWT_SECRET || "fallback-secret-change-me",
+    secret: process.env.JWT_SECRET || "fallback-secret-change-in-production",
     sign: { expiresIn: "7d" },
   });
 
   await app.register(swagger, {
     openapi: {
-      info: {
-        title: "FMCSpot API",
-        description: "Full-Stack CRM Platform (HubSpot Alternative)",
-        version: "0.1.0",
-      },
+      info: { title: "FMCSpot API", description: "Full-Stack CRM Platform (HubSpot Alternative)", version: "0.1.0" },
     },
   });
 
-  await app.register(swaggerUi, {
-    routePrefix: "/docs",
-    static: true,
-  });
+  await app.register(swaggerUi, { routePrefix: "/docs", static: true });
 }
 
 // ─── Routes ──────────────────────────────────────────────
@@ -52,29 +75,36 @@ async function registerRoutes() {
   await registerAuthRoutes(app);
 
   // Protected CRM routes
-  const protected = app; // all routes below are protected via hook
+  app.addHook("onRequest", async (request, reply) => {
+    if (request.url === "/health" || request.url?.startsWith("/docs")) return;
+    // Skip JWT for public auth endpoints
+    if (request.url?.startsWith("/api/auth/register") || request.url?.startsWith("/api/auth/login") || request.url?.startsWith("/api/auth/reset-password") || request.url?.startsWith("/api/auth/forgot-password") || request.url?.startsWith("/api/auth/verify-email")) return;
+    try {
+      await request.jwtVerify();
+    } catch {
+      reply.code(401).send({ error: "Unauthorized" });
+    }
+  });
 
-  await registerContactsRoutes(protected);
-  await registerCompaniesRoutes(protected);
-  await registerDealsRoutes(protected);
-  await registerPipelinesRoutes(protected);
-  await registerTasksRoutes(protected);
+  // Catch-all error handler to log the exact stack
+  app.setErrorHandler((error, request, reply) => {
+    console.error("ERROR:", error.message);
+    console.error("PATH:", request.url);
+    console.error("METHOD:", request.method);
+    console.error("STACK:", error.stack);
+    if (reply.statusCode < 400) reply.code(500);
+    reply.send({ error: error.message });
+  });
 
-  // Health check
+  await registerContactsRoutes(app);
+  await registerCompaniesRoutes(app);
+  await registerDealsRoutes(app);
+  await registerPipelinesRoutes(app);
+  await registerTasksRoutes(app);
+  await registerNotesRoutes(app);
+
   app.get("/health", async () => ({ status: "ok", timestamp: new Date().toISOString() }));
 }
-
-// ─── Auth Hook ──────────────────────────────────────────
-
-app.addHook("onRequest", async (request, reply) => {
-  // Skip auth for health check and docs
-  if (request.url === "/health" || request.url?.startsWith("/docs")) return;
-  try {
-    await request.jwtVerify();
-  } catch {
-    reply.code(401).send({ error: "Unauthorized" });
-  }
-});
 
 // ─── Socket.IO ──────────────────────────────────────────
 

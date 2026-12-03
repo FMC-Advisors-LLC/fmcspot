@@ -2,35 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import AppLayout from "@/components/layout/AppLayout";
 
-interface Pipeline {
-  id: string;
-  name: string;
-  stages: Array<{ id: string; name: string; order: number }>;
-}
+interface Pipeline { id: string; name: string; stages: Array<{ id: string; name: string }> }
+interface Deal { id: string; title: string; amount?: number | bigint; stage: { name: string } }
 
-interface Deal {
-  id: string;
-  title: string;
-  amount?: number;
-  stage: { name: string };
-}
-
-export default function DealsPage() {
+function DealsPage() {
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
-  const [selectedPipeline, setSelectedPipeline] = useState<string | null>(null);
+  const [selectedPipeline, setSelectedPipeline] = useState<string>("");
   const [dealsByStage, setDealsByStage] = useState<Record<string, Deal[]>>({});
+  const [stages, setStages] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetch("/api/pipelines")
-      .then((r) => r.json())
-      .then((data) => {
-        setPipelines(data);
-        if (data.length > 0) setSelectedPipeline(data[0].id);
-      })
-      .catch(() => setLoading(false));
-  }, []);
+  useEffect(() => { loadPipelines(); }, []);
 
   useEffect(() => {
     if (!selectedPipeline) return;
@@ -49,54 +33,53 @@ export default function DealsPage() {
       .catch(() => setLoading(false));
   }, [selectedPipeline]);
 
+  const loadPipelines = async () => {
+    const res = await fetch("/api/pipelines");
+    const data = await res.json();
+    setPipelines(data);
+    if (data.length > 0) setSelectedPipeline(data[0].id);
+  };
+
   const selected = pipelines.find((p) => p.id === selectedPipeline);
 
   return (
-    <div style={{ padding: 32 }}>
+    <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
         <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Deals</h1>
-        <Link href="/deals/new" style={{
-          background: "#ff7a59", color: "#fff", padding: "10px 20px", borderRadius: 8,
-          textDecoration: "none", fontWeight: 500, fontSize: 14,
-        }}>+ New Deal</Link>
+        <button className="btn-primary" onClick={() => alert("Coming soon — deal creation form")}>+ New Deal</button>
       </div>
 
       {/* Pipeline selector */}
       <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
         {pipelines.map((p) => (
           <button key={p.id} onClick={() => setSelectedPipeline(p.id)} style={{
-            padding: "8px 16px", borderRadius: 8, border: "none", cursor: "pointer", fontWeight: 500, fontSize: 13,
-            background: selectedPipeline === p.id ? "#ff7a59" : "var(--border)",
-            color: selectedPipeline === p.id ? "#fff" : "var(--foreground)",
+            padding: "8px 16px", borderRadius: 8, border: selectedPipeline === p.id ? "2px solid #ff4800" : "1px solid var(--border)",
+            cursor: "pointer", fontWeight: selectedPipeline === p.id ? 600 : 400, fontSize: 13,
+            background: selectedPipeline === p.id ? "#fff3ed" : "var(--card-bg)", color: selectedPipeline === p.id ? "#ff4800" : "var(--foreground)",
           }}>{p.name}</button>
         ))}
       </div>
 
-      {loading ? (
-        <p>Loading...</p>
-      ) : selected && selected.stages.length > 0 ? (
-        <div style={{ display: "flex", gap: 16, overflowX: "auto", paddingBottom: 16 }}>
+      {loading ? <p>Loading...</p> : selected && stages.length > 0 ? (
+        <div className="kanban-board">
           {selected.stages.map((stage) => (
-            <div key={stage.id} style={{
-              minWidth: 280, flex: 1, background: "var(--card-bg)", border: "1px solid var(--border)",
-              borderRadius: 12, padding: 16,
-            }}>
+            <div key={stage.id} className="kanban-column">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                 <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{stage.name}</h3>
-                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                  {(dealsByStage[stage.name] || []).length}
-                </span>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{(dealsByStage[stage.name] || []).length}</span>
               </div>
-              {dealsByStage[stage.name]?.map((deal) => (
+              {(dealsByStage[stage.name] || []).map((deal) => (
                 <Link key={deal.id} href={`/deals/${deal.id}`} style={{
-                  display: "block", padding: 12, borderRadius: 8, marginBottom: 8,
-                  background: "var(--sidebar-bg)", border: "1px solid var(--border)",
-                  textDecoration: "none", color: "inherit",
-                }}>
+                  display: "block", padding: 12, borderRadius: 8, marginBottom: 8, background: "var(--sidebar-bg)",
+                  border: "1px solid var(--border)", textDecoration: "none", color: "inherit",
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.borderColor = "#ff4800"}
+                onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--border)"}
+                >
                   <div style={{ fontWeight: 500, fontSize: 13 }}>{deal.title}</div>
                   {deal.amount && (
-                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
-                      ${((deal.amount) / 100).toLocaleString()}
+                    <div style={{ fontSize: 12, color: "#10b981", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
+                      ${Number(deal.amount) / 100}
                     </div>
                   )}
                 </Link>
@@ -112,4 +95,8 @@ export default function DealsPage() {
       )}
     </div>
   );
+}
+
+export default function Page() {
+  return <AppLayout><DealsPage /></AppLayout>;
 }

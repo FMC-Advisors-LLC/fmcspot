@@ -3,12 +3,12 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f9fafb;
+  --foreground: #1f1f1f;
   --border: #e5e7eb;
-  --primary: #ff7a59;    /* HubSpot-inspired orange */
-  --primary-hover: #e86b4d;
-  --sidebar-bg: #f8f9fa;
+  --primary: #ff4800;
+  --primary-hover: #c93700;
+  --sidebar-bg: #1f1f1f;
   --card-bg: #ffffff;
   --text-muted: #6b7280;
 }
@@ -18,9 +18,9 @@
     --background: #0f172a;
     --foreground: #f1f5f9;
     --border: #334155;
-    --primary: #ff8c6e;
-    --primary-hover: #ffa088;
-    --sidebar-bg: #1e293b;
+    --primary: #ff6b3d;
+    --primary-hover: #ff8c5e;
+    --sidebar-bg: #0a0a0a;
     --card-bg: #1e293b;
     --text-muted: #94a3b8;
   }
@@ -31,3 +31,97 @@ body {
   background: var(--background);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
+
+/* Desktop sidebar visible */
+@media (min-width: 768px) {
+  .desktop-sidebar { display: block !important; }
+  .mobile-header { display: none !important; }
+  .main-content { padding-top: 0 !important; }
+}
+
+/* Card component */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+/* Button styles matching HubSpot */
+.btn-primary {
+  background: #ff4800;
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-primary:hover { background: #c93700; }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+}
+.btn-secondary:hover { background: #f3f4f6; }
+
+/* Badge styles */
+.badge-active { background: #dcfce7; color: #166534; }
+.badge-inactive { background: #f3f4f6; color: var(--text-muted); }
+.badge-lead { background: #fef3c7; color: #92400e; }
+.badge-customer { background: #dbeafe; color: #1e40af; }
+.badge-prospect { background: #ede9fe; color: #5b21b6; }
+
+/* Table styles */
+.crm-table { width: 100%; border-collapse: collapse; }
+.crm-table th { text-align: left; padding: 12px 8px; font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--border); }
+.crm-table td { padding: 12px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.crm-table tr:hover td { background: #f9fafb; }
+
+/* Input styles */
+.input-field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  background: var(--card-bg);
+  color: var(--foreground);
+  outline: none;
+}
+.input-field:focus { border-color: #ff4800; box-shadow: 0 0 0 3px rgba(255,72,0,0.1); }
+
+/* Modal overlay */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-content {
+  background: var(--card-bg); border-radius: 16px; padding: 32px;
+  max-width: 560px; width: 90%; max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.2);
+}
+
+/* Kanban columns */
+.kanban-board { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 16px; }
+.kanban-column { min-width: 280px; flex: 1; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+
+/* Tabs */
+.tab-bar { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 24px; }
+.tab-item { padding: 12px 20px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-muted); border: none; background: none; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: color 0.15s, border-color 0.15s; }
+.tab-item:hover { color: var(--foreground); }
+.tab-item.active { color: #ff4800; border-bottom-color: #ff4800; }
+
+/* Pagination */
+.pagination { display: flex; justify-content: center; gap: 8px; margin-top: 24px; }
+.page-btn { padding: 6px 12px; border: 1px solid var(--border); background: var(--card-bg); border-radius: 6px; cursor: pointer; font-size: 13px; }
+.page-btn:hover:not(:disabled) { background: #f3f4f6; }
+.page-btn:disabled { opacity: 0.5; cursor: not-allowed; }

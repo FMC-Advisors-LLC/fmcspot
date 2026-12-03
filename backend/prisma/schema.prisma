@@ -28,6 +28,7 @@ model User {
   tasks                 Task[]        @relation("TaskAssignee")
   notes                 Note[]
   conversations         Conversation[] @relation("ConversationAssignee")
+  passwordResetTokens   PasswordResetToken[]
 
   @@index([email])
 }
@@ -71,12 +72,14 @@ model Contact {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  deals         Deal[]
+  deals         Deal[]       @relation("DealContacts")
   tasks         Task[]       @relation("ContactTasks")
   activities    Activity[]
   notes         Note[]
   emails        Email[]
   conversations Conversation[] @relation("ContactConversations")
+  files         File[]
+  companyContacts CompanyContact[]
 
   @@unique([email])
   @@index([status])
@@ -94,10 +97,11 @@ model Company {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  deals       Deal[]
+  deals       Deal[]         @relation("DealCompanies")
   activities  Activity[]
   notes       Note[]
   contacts    CompanyContact[]
+  files       File[]
 
   @@index([name])
 }
@@ -166,6 +170,7 @@ model Deal {
   activities   Activity[]
   notes        Note[]
   emails       Email[]
+  files        File[]
 
   @@index([stageId])
   @@index([pipelineId])
@@ -230,6 +235,7 @@ model Note {
   createdBy   String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  user        User    @relation(fields: [createdBy], references: [id])
 
   @@index([contactId])
   @@index([dealId])
@@ -245,6 +251,8 @@ model File {
   contact     Contact? @relation(fields: [contactId], references: [id])
   dealId      String?
   deal        Deal?    @relation(fields: [dealId], references: [id])
+  companyId   String?
+  company     Company? @relation(fields: [companyId], references: [id])
   uploadedBy  String
   createdAt   DateTime @default(now())
 

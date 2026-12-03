@@ -1,25 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import AppLayout from "@/components/layout/AppLayout";
 
 interface StatsCardProps {
-  title: string;
-  value: string | number;
-  icon: string;
-  trend?: string;
-  color: string;
+  title: string; value: string | number; icon: string; trend?: string; color: string;
 }
 
 function StatsCard({ title, value, icon, trend, color }: StatsCardProps) {
   return (
-    <div style={{
-      background: "var(--card-bg)",
-      border: `1px solid var(--border)`,
-      borderRadius: 12,
-      padding: 24,
-      flex: 1,
-      minWidth: 200,
-    }}>
+    <div className="card" style={{ flex: 1, minWidth: 200 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
         <span style={{ fontSize: 14, color: "var(--text-muted)" }}>{title}</span>
         <span style={{ fontSize: 24 }}>{icon}</span>
@@ -34,63 +25,35 @@ function StatsCard({ title, value, icon, trend, color }: StatsCardProps) {
   );
 }
 
-interface Deal {
-  id: string;
-  title: string;
-  amount?: number;
-  stage: { name: string };
-}
+interface Deal { id: string; title: string; amount?: number | bigint; stage: { name: string } }
 
 function RecentDeals() {
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/deals?page=1&limit=5")
-      .then((r) => r.json())
-      .then((data) => { setDeals(data.data || []); setLoading(false); })
-      .catch(() => setLoading(false));
+    fetch("/api/deals?page=1&limit=5").then((r) => r.json()).then((data) => setDeals(data.data || [])).catch(() => {});
   }, []);
 
   return (
-    <div style={{ background: "var(--card-bg)", border: "1px solid var(--border)", borderRadius: 12, padding: 24, flex: 1 }}>
+    <div className="card" style={{ flex: 1, minWidth: 400 }}>
       <h3 style={{ margin: "0 0 16px", fontSize: 18, fontWeight: 600 }}>Recent Deals</h3>
-      {loading ? (
-        <p style={{ color: "var(--text-muted)" }}>Loading...</p>
-      ) : deals.length === 0 ? (
-        <p style={{ color: "var(--text-muted)" }}>No deals yet. Create your first deal!</p>
+      {deals.length === 0 ? (
+        <p style={{ color: "var(--text-muted)", textAlign: "center", padding: 24 }}>No deals yet. <Link href="/deals" style={{ color: "#ff4800" }}>Create your first deal</Link></p>
       ) : (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ borderBottom: "1px solid var(--border)" }}>
-              <th style={{ textAlign: "left", padding: "8px 0", fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>DEAL</th>
-              <th style={{ textAlign: "right", padding: "8px 0", fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>AMOUNT</th>
-              <th style={{ textAlign: "right", padding: "8px 0", fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>STAGE</th>
-            </tr>
-          </thead>
-          <tbody>
-            {deals.map((deal) => (
-              <tr key={deal.id} style={{ borderBottom: "1px solid var(--border)" }}>
-                <td style={{ padding: "12px 0", fontWeight: 500 }}>{deal.title}</td>
-                <td style={{ padding: "12px 0", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-                  {deal.amount ? `$${(deal.amount / 100).toLocaleString()}` : "—"}
-                </td>
-                <td style={{ padding: "12px 0", textAlign: "right" }}>
-                  <span style={{
-                    display: "inline-block", padding: "2px 8px", borderRadius: 99, fontSize: 11, fontWeight: 500,
-                    background: "#f3f4f6", color: "var(--text-muted)",
-                  }}>{deal.stage.name}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {deals.map((d) => (
+            <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+              <Link href={`/deals/${d.id}`} style={{ color: "#ff4800", textDecoration: "none", fontWeight: 500 }}>{d.title}</Link>
+              <span style={{ color: "var(--text-muted)", fontSize: 13 }}>{d.stage?.name || "—"}</span>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
 }
 
-export default function DashboardPage() {
+export default function Page() {
   const [stats, setStats] = useState({ contacts: 0, companies: 0, deals: 0, tasks: 0 });
 
   useEffect(() => {
@@ -99,35 +62,33 @@ export default function DashboardPage() {
       fetch("/api/companies?page=1&limit=1").then((r) => r.json()),
       fetch("/api/deals?page=1&limit=1").then((r) => r.json()),
       fetch("/api/tasks?page=1&limit=1").then((r) => r.json()),
-    ]).then(([c, co, d, t]) => {
+    ]).then(([c, co, d, t]: any[]) => {
       setStats({
-        contacts: (c as any).pagination?.total || 0,
-        companies: (co as any).pagination?.total || 0,
-        deals: (d as any).pagination?.total || 0,
-        tasks: (t as any).pagination?.total || 0,
+        contacts: c.pagination?.total || 0, companies: co.pagination?.total || 0,
+        deals: d.pagination?.total || 0, tasks: t.pagination?.total || 0,
       });
     }).catch(() => {});
   }, []);
 
   return (
-    <div style={{ padding: 32 }}>
-      <div style={{ marginBottom: 32 }}>
-        <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Dashboard</h1>
-        <p style={{ margin: "4px 0 0", color: "var(--text-muted)" }}>Welcome to FMCSpot CRM</p>
-      </div>
+    <AppLayout>
+      <div>
+        <div style={{ marginBottom: 24 }}>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Dashboard</h1>
+          <p style={{ margin: "4px 0 0", color: "var(--text-muted)" }}>Welcome to FMCSpot CRM</p>
+        </div>
 
-      {/* Stats */}
-      <div style={{ display: "flex", gap: 16, marginBottom: 32, flexWrap: "wrap" }}>
-        <StatsCard title="Contacts" value={stats.contacts.toLocaleString()} icon="👤" trend="+12%" color="#ff7a59" />
-        <StatsCard title="Companies" value={stats.companies.toLocaleString()} icon="🏢" trend="+8%" color="#3b82f6" />
-        <StatsCard title="Active Deals" value={stats.deals.toLocaleString()} icon="💰" color="#10b981" />
-        <StatsCard title="Pending Tasks" value={stats.tasks.toLocaleString()} icon="📋" trend="-3%" color="#8b5cf6" />
-      </div>
+        <div className="stats-grid" style={{ display: "flex", gap: 16, marginBottom: 24, flexWrap: "wrap" }}>
+          <StatsCard title="Contacts" value={stats.contacts.toLocaleString()} icon="👤" trend="+12%" color="#ff4800" />
+          <StatsCard title="Companies" value={stats.companies.toLocaleString()} icon="🏢" trend="+8%" color="#3b82f6" />
+          <StatsCard title="Active Deals" value={stats.deals.toLocaleString()} icon="💰" color="#10b981" />
+          <StatsCard title="Pending Tasks" value={stats.tasks.toLocaleString()} icon="📋" trend="-3%" color="#8b5cf6" />
+        </div>
 
-      {/* Pipeline Summary */}
-      <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-        <RecentDeals />
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <RecentDeals />
+        </div>
       </div>
-    </div>
+    </AppLayout>
   );
 }
