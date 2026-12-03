@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { getAuthHeaders } from "@/lib/api";
 
 interface Pipeline { id: string; name: string; stages: Array<{ id: string; name: string }> }
 interface Deal { id: string; title: string; amount?: number | bigint; stage: { name: string } }
@@ -20,7 +21,7 @@ function DealsPage() {
   useEffect(() => {
     if (!selectedPipeline) return;
     setLoading(true);
-    fetch(`/api/deals?pipelineId=${selectedPipeline}`)
+    fetch(`/api/deals?pipelineId=${selectedPipeline}`, { headers: getAuthHeaders() })
       .then((r) => r.json())
       .then((data: any) => {
         const grouped: Record<string, Deal[]> = {};
@@ -35,7 +36,8 @@ function DealsPage() {
   }, [selectedPipeline]);
 
   const loadPipelines = async () => {
-    const res = await fetch("/api/pipelines");
+    const res = await fetch("/api/pipelines", { headers: getAuthHeaders() });
+    if (!res.ok) return;
     const data = await res.json();
     setPipelines(data);
     if (data.length > 0) setSelectedPipeline(data[0].id);
