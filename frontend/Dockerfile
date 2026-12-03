@@ -1,5 +1,4 @@
-# syntax=docker/dockerfile:1
-FROM node:20-alpine AS builder
+FROM node:20-alpine AS build
 
 WORKDIR /app
 
@@ -7,19 +6,20 @@ COPY package.json package-lock.json* ./
 RUN npm ci && npm cache clean --force
 
 COPY . .
+RUN npx prisma generate
 RUN npm run build
 
 # --- Production image ---
-FROM node:20-alpine AS runner
+FROM node:20-alpine
 
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=8080
 
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
 
 EXPOSE 8080
 

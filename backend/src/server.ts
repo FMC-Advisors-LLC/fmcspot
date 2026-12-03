@@ -65,7 +65,7 @@ async function registerPlugins() {
     },
   });
 
-  await app.register(swaggerUi, { routePrefix: "/docs", static: true });
+  await app.register(swaggerUi, { routePrefix: "/docs" });
 
   // OAuth is handled directly in authRoutes.ts (manual flow, no plugin)
 }
