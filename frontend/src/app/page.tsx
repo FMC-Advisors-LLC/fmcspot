@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 
 interface StatsCardProps {
   title: string; value: string | number; icon: string; trend?: string; color: string;
@@ -57,6 +58,7 @@ function RecentDeals() {
 
 export default function Page() {
   const [stats, setStats] = useState({ contacts: 0, companies: 0, deals: 0, tasks: 0 });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -71,28 +73,40 @@ export default function Page() {
         contacts: c.pagination?.total || 0, companies: co.pagination?.total || 0,
         deals: d.pagination?.total || 0, tasks: t.pagination?.total || 0,
       });
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
+  if (loading) {
+    return (
+      <AppLayout>
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "60vh" }}>
+          <p>Loading...</p>
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
-    <AppLayout>
-      <div>
-        <div style={{ marginBottom: 24 }}>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Dashboard</h1>
-          <p style={{ margin: "4px 0 0", color: "var(--text-muted)" }}>Welcome to FMCSpot CRM</p>
-        </div>
+    <ErrorBoundary>
+      <AppLayout>
+        <div>
+          <div style={{ marginBottom: 24 }}>
+            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Dashboard</h1>
+            <p style={{ margin: "4px 0 0", color: "var(--text-muted)" }}>Welcome to FMCSpot CRM</p>
+          </div>
 
-        <div className="stats-grid" style={{ display: "flex", gap: 16, marginBottom: 24, flexWrap: "wrap" }}>
-          <StatsCard title="Contacts" value={stats.contacts.toLocaleString()} icon="👤" trend="+12%" color="#ff4800" />
-          <StatsCard title="Companies" value={stats.companies.toLocaleString()} icon="🏢" trend="+8%" color="#3b82f6" />
-          <StatsCard title="Active Deals" value={stats.deals.toLocaleString()} icon="💰" color="#10b981" />
-          <StatsCard title="Pending Tasks" value={stats.tasks.toLocaleString()} icon="📋" trend="-3%" color="#8b5cf6" />
-        </div>
+          <div className="stats-grid" style={{ display: "flex", gap: 16, marginBottom: 24, flexWrap: "wrap" }}>
+            <StatsCard title="Contacts" value={stats.contacts.toLocaleString()} icon="👤" trend="+12%" color="#ff4800" />
+            <StatsCard title="Companies" value={stats.companies.toLocaleString()} icon="🏢" trend="+8%" color="#3b82f6" />
+            <StatsCard title="Active Deals" value={stats.deals.toLocaleString()} icon="💰" color="#10b981" />
+            <StatsCard title="Pending Tasks" value={stats.tasks.toLocaleString()} icon="📋" trend="-3%" color="#8b5cf6" />
+          </div>
 
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-          <RecentDeals />
+          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+            <RecentDeals />
+          </div>
         </div>
-      </div>
-    </AppLayout>
+      </AppLayout>
+    </ErrorBoundary>
   );
 }

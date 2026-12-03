@@ -80,8 +80,8 @@ export default function LoginPage() {
           Don't have an account? <Link href="/register" style={{ color: "#ff4800", fontWeight: 500 }}>Create one</Link>
         </p>
 
-        {/* Debug login for local dev */}
-        {typeof window !== "undefined" && process.env.NODE_ENV === "development" && (
+        {/* Debug login for local dev only — NEVER in production */}
+        {typeof window !== "undefined" && process.env.FMCSHOT_DEBUG_LOGIN === "true" && (
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid #e5e7eb" }}>
             <button className="btn-secondary" style={{ width: "100%", marginBottom: 8 }} onClick={async () => {
               const res = await fetch("/api/auth/login", {

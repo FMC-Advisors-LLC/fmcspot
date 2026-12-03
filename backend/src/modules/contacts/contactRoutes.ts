@@ -115,13 +115,13 @@ export async function registerContactsRoutes(app: FastifyInstance) {
     return reply.send(contact);
   });
 
-  // DELETE /api/contacts/:id — soft delete
+  // DELETE /api/contacts/:id — hard delete
   app.delete("/api/contacts/:id", async (request: any, reply: any) => {
     const { id } = request.params as { id: string };
     const existing = await app.prisma.contact.findUnique({ where: { id } });
     if (!existing) return reply.code(404).send({ error: "Contact not found" });
 
-    await app.prisma.contact.update({ where: { id }, data: { status: "deleted" } });
+    await app.prisma.contact.delete({ where: { id } });
     return reply.send({ message: "Contact deleted" });
   });
 

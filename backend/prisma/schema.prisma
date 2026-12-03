@@ -41,6 +41,9 @@ model Session {
   expiresAt   DateTime
   ipAddress   String?
   userAgent   String?
+  provider    String?           // "google" or "github"
+  providerId  String?           // OAuth user ID from provider
+  accessToken String?           // stored encrypted
   createdAt   DateTime @default(now())
 
   @@index([token])

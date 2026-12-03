@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 
 interface Task { id: string; title: string; status: string; priority: string; dueDate?: string; assignee?: { name: string } }
 
@@ -93,5 +94,9 @@ function TasksPage() {
 }
 
 export default function Page() {
-  return <AppLayout><TasksPage /></AppLayout>;
+  return (
+    <ErrorBoundary>
+      <AppLayout><TasksPage /></AppLayout>
+    </ErrorBoundary>
+  );
 }

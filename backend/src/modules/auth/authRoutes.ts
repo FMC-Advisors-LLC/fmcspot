@@ -213,4 +213,101 @@ export async function registerAuthRoutes(app: FastifyInstance) {
 
     return reply.send({ message: "Password reset successfully" });
   });
+
+  // ─── Google OAuth ──────────────────────────────────────
+
+  // GET /api/auth/google — Redirect to Google OAuth consent page
+  app.get("/api/auth/google", async (_request: any, reply: any) => {
+    const url = app.googleAuth.generateAuthorizationUri({ scope: ["email", "profile"] });
+    return reply.redirect(url.toString());
+  });
+
+  // GET /api/auth/google/callback — Handle Google OAuth callback
+  app.get("/api/auth/google/callback", async (request: any, reply: any) => {
+    const { code } = request.query as { code: string };
+    if (!code) return reply.code(400).send({ error: "Missing authorization code" });
+
+    try {
+      const { token } = await app.googleAuth.getAccessTokenFromAuthorizationCodeFlow(code);
+      const userInfoResp = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+        headers: { Authorization: `Bearer ${token.access_token}` },
+      });
+      if (!userInfoResp.ok) return reply.code(500).send({ error: "Failed to get user info from Google" });
+      const userInfo = (await userInfoResp.json()) as { id: string; email: string; name: string };
+
+      let user = await app.prisma.user.findUnique({ where: { email: userInfo.email } });
+      if (!user) {
+        user = await app.prisma.user.create({ data: { email: userInfo.email, name: userInfo.name || "", isEmailVerified: true } });
+      } else if (!user.password) {
+        // Existing user without password — link Google account
+        await app.prisma.session.create({
+          data: { userId: user.id, token: generateToken(), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), provider: "google", providerId: userInfo.id, accessToken: token.access_token },
+        });
+      }
+
+      await app.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+      const jwtToken = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "7d" });
+
+      return reply.redirect(`/?oauth=success&token=${jwtToken}`);
+    } catch (err: any) {
+      console.error("GOOGLE OAUTH ERROR:", err.message);
+      return reply.code(500).send({ error: "Google OAuth failed" });
+    }
+  });
+
+  // ─── GitHub OAuth ──────────────────────────────────────
+
+  // GET /api/auth/github — Redirect to GitHub OAuth consent page
+  app.get("/api/auth/github", async (request: any, reply: any) => {
+    const url = await app.githubAuth.generateAuthorizationUri(request, reply);
+    return reply.redirect(url);
+  });
+
+  // GET /api/auth/github/callback — Handle GitHub OAuth callback
+  app.get("/api/auth/github/callback", async (request: any, reply: any) => {
+    const { code } = request.query as { code: string };
+    if (!code) return reply.code(400).send({ error: "Missing authorization code" });
+
+    try {
+      const tokenObj = await app.githubAuth.getAccessTokenFromAuthorizationCodeFlow(request, reply);
+      const userInfoResp = await fetch("https://api.github.com/user", {
+        headers: { Authorization: `Bearer ${tokenObj.token.access_token}`, Accept: "application/json" },
+      });
+      if (!userInfoResp.ok) return reply.code(500).send({ error: "Failed to get user info from GitHub" });
+      const userInfo = (await userInfoResp.json()) as { id: number; email: string | null; login: string; name?: string };
+
+      // GitHub may require a separate call for primary email
+      let email = userInfo.email;
+      if (!email) {
+        const emailResp = await fetch("https://api.github.com/user/emails", {
+          headers: { Authorization: `Bearer ${tokenObj.token.access_token}`, Accept: "application/json" },
+        });
+        if (emailResp.ok) {
+          const emails: Array<{ email: string; primary: boolean }> = await emailResp.json();
+          email = emails.find((e) => e.primary)?.email ?? emails[0]?.email;
+        }
+      }
+
+      if (!email) return reply.code(400).send({ error: "No email available from GitHub" });
+
+      let user = await app.prisma.user.findUnique({ where: { email } });
+      const providerId = String(userInfo.id);
+      if (!user) {
+        user = await app.prisma.user.create({ data: { email, name: userInfo.name || userInfo.login, isEmailVerified: true } });
+      } else if (!user.password) {
+        // Existing user without password — link GitHub account
+        await app.prisma.session.create({
+          data: { userId: user.id, token: generateToken(), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), provider: "github", providerId, accessToken: tokenObj.token.access_token },
+        });
+      }
+
+      await app.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+      const jwtToken = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "7d" });
+
+      return reply.redirect(`/?oauth=success&token=${jwtToken}`);
+    } catch (err: any) {
+      console.error("GITHUB OAUTH ERROR:", err.message);
+      return reply.code(500).send({ error: "GitHub OAuth failed" });
+    }
+  });
 }

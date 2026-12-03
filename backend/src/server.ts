@@ -15,6 +15,7 @@ import { registerPipelinesRoutes } from "./modules/pipelines/pipelineRoutes.js";
 import { registerTasksRoutes } from "./modules/tasks/taskRoutes.js";
 import { registerNotesRoutes } from "./modules/notes/notesRoutes.js";
 import { registerAuthRoutes } from "./modules/auth/authRoutes.js";
+import oauthPlugin from "./lib/oauth.js";
 
 // Prisma client
 import { prisma } from "./lib/prisma.js";
@@ -66,6 +67,9 @@ async function registerPlugins() {
   });
 
   await app.register(swaggerUi, { routePrefix: "/docs", static: true });
+
+  // OAuth strategies (Google + GitHub)
+  await app.register(oauthPlugin);
 }
 
 // ─── Routes ──────────────────────────────────────────────

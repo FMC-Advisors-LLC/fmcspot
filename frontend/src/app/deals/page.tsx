@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 
 interface Pipeline { id: string; name: string; stages: Array<{ id: string; name: string }> }
 interface Deal { id: string; title: string; amount?: number | bigint; stage: { name: string } }
@@ -98,5 +99,9 @@ function DealsPage() {
 }
 
 export default function Page() {
-  return <AppLayout><DealsPage /></AppLayout>;
+  return (
+    <ErrorBoundary>
+      <AppLayout><DealsPage /></AppLayout>
+    </ErrorBoundary>
+  );
 }

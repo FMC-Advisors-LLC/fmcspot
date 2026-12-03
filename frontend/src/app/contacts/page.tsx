@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import { getAuthHeaders } from "@/lib/api";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 
 interface Contact { id: string; email: string; firstName?: string; lastName?: string; phone?: string; company?: string; status: string }
 
@@ -112,7 +113,11 @@ function ContactsPage() {
 }
 
 export default function Page() {
-  return <AppLayout><ContactsPage /></AppLayout>;
+  return (
+    <ErrorBoundary>
+      <AppLayout><ContactsPage /></AppLayout>
+    </ErrorBoundary>
+  );
 }
 
 function ContactModal({ contact, onClose, onSave }: { contact: any; onClose: () => void; onSave: (data: any) => void }) {

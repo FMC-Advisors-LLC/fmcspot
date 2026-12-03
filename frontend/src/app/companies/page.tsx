@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 
 interface Company { id: string; name: string; domain?: string; industry?: string; size?: string }
 
@@ -65,5 +66,9 @@ function CompaniesPage() {
 }
 
 export default function Page() {
-  return <AppLayout><CompaniesPage /></AppLayout>;
+  return (
+    <ErrorBoundary>
+      <AppLayout><CompaniesPage /></AppLayout>
+    </ErrorBoundary>
+  );
 }
