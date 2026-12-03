@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 
 const navSections = [
   { label: "CRM", items: [
@@ -20,6 +19,10 @@ const navSections = [
 
 export default function Sidebar({ activePath }: { activePath?: string }) {
   const [collapsed, setCollapsed] = useState(false);
+
+  const navigate = (href: string) => {
+    if (typeof window !== "undefined") window.location.href = href;
+  };
 
   return (
     <aside style={{
@@ -44,16 +47,17 @@ export default function Sidebar({ activePath }: { activePath?: string }) {
             {section.items.map((item) => {
               const isActive = activePath === item.href || (item.href !== "/" && activePath?.startsWith(item.href));
               return (
-                <Link key={item.href} href={item.href} style={{
+                <div key={item.href} onClick={() => navigate(item.href)} style={{
                   display: "flex", alignItems: "center", gap: 12, padding: collapsed ? "10px 0" : "8px 20px",
                   justifyContent: collapsed ? "center" : "flex-start",
                   color: isActive ? "#ff4800" : "#ccc", background: isActive ? "rgba(255,72,0,0.1)" : "transparent",
                   textDecoration: "none", fontSize: 14, fontWeight: isActive ? 600 : 400,
                   borderBottom: isActive ? "2px solid #ff4800" : "none",
+                  cursor: "pointer",
                 }}>
                   <span style={{ fontSize: 16 }}>{item.icon}</span>
                   {!collapsed && <span>{item.label}</span>}
-                </Link>
+                </div>
               );
             })}
           </div>
