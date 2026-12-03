@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --border: #e5e7eb;
+  --primary: #ff7a59;    /* HubSpot-inspired orange */
+  --primary-hover: #e86b4d;
+  --sidebar-bg: #f8f9fa;
+  --card-bg: #ffffff;
+  --text-muted: #6b7280;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f172a;
+    --foreground: #f1f5f9;
+    --border: #334155;
+    --primary: #ff8c6e;
+    --primary-hover: #ffa088;
+    --sidebar-bg: #1e293b;
+    --card-bg: #1e293b;
+    --text-muted: #94a3b8;
+  }
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}

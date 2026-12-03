@@ -1,0 +1,326 @@
+// FMCSpot Database Schema (PostgreSQL)
+// HubSpot CRM entities mapped to FMCSpot equivalents
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users & Auth ──────────────────────────────────────
+
+model User {
+  id                    String   @id @default(uuid())
+  email                 String   @unique
+  password              String?  // nullable for OAuth-only users
+  name                  String
+  avatarUrl             String?
+  role                  String   @default("admin") // admin, user, viewer
+  isEmailVerified       Boolean  @default(false)
+  lastLoginAt           DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  sessions              Session[]
+  tasks                 Task[]        @relation("TaskAssignee")
+  notes                 Note[]
+  conversations         Conversation[] @relation("ConversationAssignee")
+
+  @@index([email])
+}
+
+model Session {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token       String   @unique
+  expiresAt   DateTime
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([token])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id         String   @id @default(uuid())
+  token      String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([token])
+}
+
+// ─── Contacts & Companies (HubSpot Contact/Company) ────
+
+model Contact {
+  id           String   @id @default(uuid())
+  email        String?
+  firstName    String?
+  lastName     String?
+  phone        String?
+  company      String?
+  status       String   @default("active") // active, inactive, lead, customer, prospect
+  properties   Json?                          // flexible key-value (like HubSpot custom props)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  deals         Deal[]
+  tasks         Task[]       @relation("ContactTasks")
+  activities    Activity[]
+  notes         Note[]
+  emails        Email[]
+  conversations Conversation[] @relation("ContactConversations")
+
+  @@unique([email])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Company {
+  id          String   @id @default(uuid())
+  name        String
+  domain      String?  @unique
+  industry    String?
+  size        String?  // employee count range
+  description String?
+  properties  Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  deals       Deal[]
+  activities  Activity[]
+  notes       Note[]
+  contacts    CompanyContact[]
+
+  @@index([name])
+}
+
+model CompanyContact {
+  id        String   @id @default(uuid())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId String
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId String
+  role      String?
+  isPrimary Boolean  @default(false)
+
+  @@unique([companyId, contactId])
+}
+
+// ─── Deals & Pipelines (HubSpot Deal/Pipeline) ─────────
+
+model Pipeline {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stages      Stage[]
+  deals       Deal[]
+
+  @@index([isActive])
+}
+
+model Stage {
+  id         String   @id @default(uuid())
+  pipelineId String
+  pipeline   Pipeline @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  name       String
+  order      Int
+  metadata   Json?
+
+  deals      Deal[]
+
+  @@index([pipelineId, order])
+}
+
+model Deal {
+  id           String    @id @default(uuid())
+  title        String
+  description  String?
+  amount       Decimal?
+  currency     String    @default("USD")
+  stageId      String
+  stage        Stage     @relation(fields: [stageId], references: [id])
+  pipelineId   String
+  pipeline     Pipeline  @relation(fields: [pipelineId], references: [id])
+  contactId    String?
+  contact      Contact?  @relation("DealContacts", fields: [contactId], references: [id])
+  companyId    String?
+  company      Company?  @relation("DealCompanies", fields: [companyId], references: [id])
+  closedAt     DateTime?
+  properties   Json?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tasks        Task[]
+  activities   Activity[]
+  notes        Note[]
+  emails       Email[]
+
+  @@index([stageId])
+  @@index([pipelineId])
+  @@index([contactId])
+  @@index([companyId])
+}
+
+// ─── Tasks & Activities (HubSpot Activity Timeline) ────
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  status      String   @default("pending") // pending, in_progress, completed, cancelled
+  priority    String   @default("medium")  // low, medium, high, urgent
+  assigneeId  String?
+  assignee    User?    @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  contactId   String?
+  contact     Contact? @relation("ContactTasks", fields: [contactId], references: [id])
+  dealId      String?
+  deal        Deal?    @relation(fields: [dealId], references: [id])
+  createdAt   DateTime @default(now())
+  completedAt DateTime?
+
+  @@index([status])
+  @@index([assigneeId])
+  @@index([dueDate])
+}
+
+model Activity {
+  id          String   @id @default(uuid())
+  type        String   // call, email, meeting, note, task_completed, deal_changed, etc.
+  subject     String
+  description String?
+  contactId   String?
+  contact     Contact? @relation(fields: [contactId], references: [id])
+  companyId   String?
+  company     Company? @relation(fields: [companyId], references: [id])
+  dealId      String?
+  deal        Deal?    @relation(fields: [dealId], references: [id])
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([contactId, createdAt])
+  @@index([dealId, createdAt])
+  @@index([type])
+}
+
+// ─── Notes & Documents (HubSpot Notes) ──────────────────
+
+model Note {
+  id          String   @id @default(uuid())
+  title       String
+  content     String?  // HTML/rich text
+  contactId   String?
+  contact     Contact? @relation(fields: [contactId], references: [id])
+  dealId      String?
+  deal        Deal?    @relation(fields: [dealId], references: [id])
+  companyId   String?
+  company     Company? @relation(fields: [companyId], references: [id])
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([contactId])
+  @@index([dealId])
+}
+
+model File {
+  id          String   @id @default(uuid())
+  name        String
+  path        String
+  mimeType    String
+  size        BigInt
+  contactId   String?
+  contact     Contact? @relation(fields: [contactId], references: [id])
+  dealId      String?
+  deal        Deal?    @relation(fields: [dealId], references: [id])
+  uploadedBy  String
+  createdAt   DateTime @default(now())
+
+  @@index([contactId])
+}
+
+// ─── Email & Conversations (HubSpot Email/Chat) ─────────
+
+model Email {
+  id          String   @id @default(uuid())
+  fromAddress String
+  toAddresses Json
+  subject     String
+  body        String?
+  status      String   @default("sent") // sent, delivered, bounced, replied
+  contactId   String?
+  contact     Contact? @relation(fields: [contactId], references: [id])
+  dealId      String?
+  deal        Deal?    @relation(fields: [dealId], references: [id])
+  messageId   String?
+  createdAt   DateTime @default(now())
+
+  @@index([contactId])
+}
+
+model Conversation {
+  id          String   @id @default(uuid())
+  contactId   String?
+  contact     Contact? @relation("ContactConversations", fields: [contactId], references: [id])
+  status      String   @default("open") // open, closed, archived
+  assignedTo  String?
+  assignee    User?    @relation("ConversationAssignee", fields: [assignedTo], references: [id])
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  messages    ConversationMessage[]
+
+  @@index([contactId])
+  @@index([status])
+}
+
+model ConversationMessage {
+  id           String   @id @default(uuid())
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversationId String
+  sender       String   // contact_email or agent_user_id
+  body         String
+  isFromAgent  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+// ─── Reporting & Dashboards (HubSpot Reports) ───────────
+
+model Dashboard {
+  id           String   @id @default(uuid())
+  name         String
+  layout       Json?
+  owner        String
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  widgets      DashboardWidget[]
+}
+
+model DashboardWidget {
+  id          String   @id @default(uuid())
+  dashboardId String
+  dashboard   Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  type        String   // chart, table, metric, etc.
+  config      Json?
+  position    Int
+  createdAt   DateTime @default(now())
+
+  @@index([dashboardId])
+}

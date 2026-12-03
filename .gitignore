@@ -1,0 +1,19 @@
+# Services
+node_modules/
+dist/
+.next/
+out/
+*.log
+.env
+.env.local
+.DS_Store
+
+# Prisma
+backend/prisma/migrations/
+
+# Docker
+pgdata/
+
+# IDE
+.vscode/
+.idea/
