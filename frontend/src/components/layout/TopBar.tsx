@@ -10,7 +10,9 @@ export default function TopBar() {
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
-    fetch("/api/auth/me", { credentials: "include" })
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch("/api/auth/me", { headers: { "Authorization": `Bearer ${token}` } })
       .then((r) => r.ok ? r.json() : null)
       .catch(() => null)
       .then(setUser);

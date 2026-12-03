@@ -79,6 +79,24 @@ export default function LoginPage() {
         <p style={{ fontSize: 14, color: "var(--text-muted)" }}>
           Don't have an account? <Link href="/register" style={{ color: "#ff4800", fontWeight: 500 }}>Create one</Link>
         </p>
+
+        {/* Debug login for local dev */}
+        {typeof window !== "undefined" && process.env.NODE_ENV === "development" && (
+          <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid #e5e7eb" }}>
+            <button className="btn-secondary" style={{ width: "100%", marginBottom: 8 }} onClick={async () => {
+              const res = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: "keith-test@visualgov.com", password: "MySecurePass123!" }),
+              });
+              const data = await res.json();
+              if (res.ok) { localStorage.setItem("token", data.token); window.location.href = "/"; }
+              else { alert("Debug login failed: " + data.error); }
+            }}>
+              🐛 Debug Login (keith-test@visualgov.com)
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

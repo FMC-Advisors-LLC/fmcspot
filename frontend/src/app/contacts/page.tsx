@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
+import { getAuthHeaders } from "@/lib/api";
 
 interface Contact { id: string; email: string; firstName?: string; lastName?: string; phone?: string; company?: string; status: string }
 
@@ -24,7 +25,7 @@ function ContactsPage() {
     if (search) url += `&search=${encodeURIComponent(search)}`;
     if (statusFilter) url += `&status=${statusFilter}`;
 
-    const res = await fetch(url);
+    const res = await fetch(url, { headers: getAuthHeaders() });
     const data = await res.json();
     setContacts(data.data || []);
     setTotalPages(data.pagination?.totalPages || 1);
@@ -33,14 +34,14 @@ function ContactsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this contact?")) return;
-    await fetch(`/api/contacts/${id}`, { method: "DELETE" });
+    await fetch(`/api/contacts/${id}`, { method: "DELETE", headers: getAuthHeaders() });
     loadContacts();
   };
 
   const handleSave = async (data: any) => {
     const url = editingContact ? `/api/contacts/${editingContact.id}` : "/api/contacts";
     const method = editingContact ? "PUT" : "POST";
-    const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const res = await fetch(url, { method, headers: { ...getAuthHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(data) });
 
     if (res.ok) {
       setShowModal(false);

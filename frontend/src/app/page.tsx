@@ -31,7 +31,9 @@ function RecentDeals() {
   const [deals, setDeals] = useState<Deal[]>([]);
 
   useEffect(() => {
-    fetch("/api/deals?page=1&limit=5").then((r) => r.json()).then((data) => setDeals(data.data || [])).catch(() => {});
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch("/api/deals?page=1&limit=5", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()).then((data) => setDeals(data.data || [])).catch(() => {});
   }, []);
 
   return (
@@ -57,11 +59,13 @@ export default function Page() {
   const [stats, setStats] = useState({ contacts: 0, companies: 0, deals: 0, tasks: 0 });
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
     Promise.all([
-      fetch("/api/contacts?page=1&limit=1").then((r) => r.json()),
-      fetch("/api/companies?page=1&limit=1").then((r) => r.json()),
-      fetch("/api/deals?page=1&limit=1").then((r) => r.json()),
-      fetch("/api/tasks?page=1&limit=1").then((r) => r.json()),
+      fetch("/api/contacts?page=1&limit=1", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()),
+      fetch("/api/companies?page=1&limit=1", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()),
+      fetch("/api/deals?page=1&limit=1", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()),
+      fetch("/api/tasks?page=1&limit=1", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()),
     ]).then(([c, co, d, t]: any[]) => {
       setStats({
         contacts: c.pagination?.total || 0, companies: co.pagination?.total || 0,
