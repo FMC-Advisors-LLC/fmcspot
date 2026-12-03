@@ -33,12 +33,27 @@ export async function registerNotesRoutes(app: FastifyInstance) {
     return reply.code(201).send(note);
   });
 
+  // GET /api/notes/:id
+  app.get("/api/notes/:id", async (request: any, reply: any) => {
+    const { id } = request.params as { id: string };
+    const note = await app.prisma.note.findUnique({
+      where: { id },
+      include: { user: true, contact: true, company: true, deal: true },
+    });
+    if (!note) return reply.code(404).send({ error: "Note not found" });
+    return reply.send(note);
+  });
+
   // PUT /api/notes/:id
   app.put("/api/notes/:id", async (request: any, reply: any) => {
     const { id } = request.params as { id: string };
     const body = request.body as Partial<{ title: string; content: string }>;
-    const note = await app.prisma.note.update({ where: { id }, data: body });
-    return reply.send(note);
+
+    const note = await app.prisma.note.findUnique({ where: { id } });
+    if (!note) return reply.code(404).send({ error: "Note not found" });
+
+    const updated = await app.prisma.note.update({ where: { id }, data: body });
+    return reply.send(updated);
   });
 
   // DELETE /api/notes/:id

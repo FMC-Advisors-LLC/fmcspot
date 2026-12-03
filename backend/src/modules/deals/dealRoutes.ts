@@ -53,7 +53,7 @@ export async function registerDealsRoutes(app: FastifyInstance) {
     const deal = await app.prisma.deal.create({
       data: {
         title: body.title, description: body.description,
-        amount: body.amount ? BigInt(Math.round(body.amount * 100)) : null,
+        amount: body.amount ? String(body.amount) : null,
         stageId: body.stageId || firstStage?.id, pipelineId: body.pipelineId,
         contactId: body.contactId, companyId: body.companyId, properties: body.properties,
       },
@@ -62,6 +62,46 @@ export async function registerDealsRoutes(app: FastifyInstance) {
 
     await app.prisma.activity.create({ data: { type: "deal_created", subject: `Deal created: ${body.title}`, dealId: deal.id } });
     return reply.code(201).send(deal);
+  });
+
+  // PUT /api/deals/:id — full update
+  app.put("/api/deals/:id", async (request: any, reply: any) => {
+    const { id } = request.params as { id: string };
+    const body = request.body as Partial<{ title: string; description: string; amount: number; stageId: string; pipelineId: string; contactId: string; companyId: string; expectedCloseDate: string; properties: Record<string, any> }>;
+
+    const deal = await app.prisma.deal.findUnique({ where: { id } });
+    if (!deal) return reply.code(404).send({ error: "Deal not found" });
+
+    // Validate pipelineId if provided
+    if (body.pipelineId) {
+      const pipeline = await app.prisma.pipeline.findUnique({ where: { id: body.pipelineId } });
+      if (!pipeline) return reply.code(404).send({ error: "Pipeline not found" });
+    }
+
+    // Validate stageId if provided
+    if (body.stageId) {
+      const stage = await app.prisma.stage.findUnique({ where: { id: body.stageId } });
+      if (!stage) return reply.code(404).send({ error: "Stage not found" });
+    }
+
+    // Prepare update data — convert amount to Decimal if provided
+    const updateData: any = { ...body };
+    if (updateData.amount !== undefined && updateData.amount !== null) {
+      updateData.amount = String(updateData.amount);
+    }
+
+    const updated = await app.prisma.deal.update({ where: { id }, data: updateData, include: { stage: true, pipeline: true } });
+    return reply.send(updated);
+  });
+
+  // DELETE /api/deals/:id
+  app.delete("/api/deals/:id", async (request: any, reply: any) => {
+    const { id } = request.params as { id: string };
+    const deal = await app.prisma.deal.findUnique({ where: { id } });
+    if (!deal) return reply.code(404).send({ error: "Deal not found" });
+
+    await app.prisma.deal.delete({ where: { id } });
+    return reply.send({ message: "Deal deleted" });
   });
 
   // PATCH /api/deals/:id
@@ -98,12 +138,5 @@ export async function registerDealsRoutes(app: FastifyInstance) {
 
     await app.prisma.activity.create({ data: { type: "deal_stage_changed", subject: `Deal "${updated.title}" moved to ${updated.stage.name}`, dealId: id } });
     return reply.send(updated);
-  });
-
-  // DELETE /api/deals/:id
-  app.delete("/api/deals/:id", async (request: any, reply: any) => {
-    const { id } = request.params as { id: string };
-    await app.prisma.deal.delete({ where: { id } });
-    return reply.send({ message: "Deal deleted" });
   });
 }

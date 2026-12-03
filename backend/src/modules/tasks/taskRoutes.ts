@@ -69,6 +69,35 @@ export async function registerTasksRoutes(app: FastifyInstance) {
     return reply.send(updated);
   });
 
+  // PUT /api/tasks/:id — full update
+  app.put("/api/tasks/:id", async (request: any, reply: any) => {
+    const { id } = request.params as { id: string };
+    const body = request.body as Partial<{ title: string; description: string; status: string; priority: string; dueDate: string; assigneeId: string; contactId: string; companyId: string; dealId: string }>;
+
+    const task = await app.prisma.task.findUnique({ where: { id } });
+    if (!task) return reply.code(404).send({ error: "Task not found" });
+
+    // Validate assigneeId if provided
+    if (body.assigneeId) {
+      const user = await app.prisma.user.findUnique({ where: { id: body.assigneeId } });
+      if (!user) return reply.code(404).send({ error: "Assignee not found" });
+    }
+
+    const updateData: any = { ...body };
+    if (updateData.dueDate !== undefined && updateData.dueDate !== null) {
+      updateData.dueDate = new Date(updateData.dueDate);
+    }
+    // Auto-set completedAt when status changes to completed
+    if (body.status === "completed") {
+      updateData.completedAt = new Date();
+    } else if (body.status && body.status !== "completed" && task.status === "completed") {
+      updateData.completedAt = null;
+    }
+
+    const updated = await app.prisma.task.update({ where: { id }, data: updateData, include: { assignee: true, contact: true, deal: true } });
+    return reply.send(updated);
+  });
+
   // DELETE /api/tasks/:id
   app.delete("/api/tasks/:id", async (request: any, reply: any) => {
     const { id } = request.params as { id: string };

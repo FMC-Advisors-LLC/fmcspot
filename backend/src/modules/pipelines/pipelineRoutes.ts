@@ -81,4 +81,54 @@ export async function registerPipelinesRoutes(app: FastifyInstance) {
 
     return reply.send(updatedStages);
   });
+
+  // POST /api/pipelines/:pipelineId/stages
+  app.post("/api/pipelines/:pipelineId/stages", async (request: any, reply: any) => {
+    const { pipelineId } = request.params as { pipelineId: string };
+    const body = request.body as { name?: string; order?: number };
+
+    const pipeline = await app.prisma.pipeline.findUnique({ where: { id: pipelineId } });
+    if (!pipeline) return reply.code(404).send({ error: "Pipeline not found" });
+
+    if (!body.name) return reply.code(400).send({ error: "Name is required" });
+
+    const maxOrder = await app.prisma.stage.findFirst({
+      where: { pipelineId },
+      orderBy: { order: "desc" },
+      select: { order: true },
+    });
+
+    const stage = await app.prisma.stage.create({
+      data: {
+        pipelineId,
+        name: body.name,
+        order: body.order ?? (maxOrder?.order ?? -1) + 1,
+      },
+    });
+
+    return reply.code(201).send(stage);
+  });
+
+  // PUT /api/pipelines/:pipelineId/stages/:id
+  app.put("/api/pipelines/:pipelineId/stages/:id", async (request: any, reply: any) => {
+    const { pipelineId, id } = request.params as { pipelineId: string; id: string };
+    const body = request.body as Partial<{ name: string; order: number }>;
+
+    const stage = await app.prisma.stage.findFirst({ where: { id, pipelineId } });
+    if (!stage) return reply.code(404).send({ error: "Stage not found" });
+
+    const updated = await app.prisma.stage.update({ where: { id }, data: body });
+    return reply.send(updated);
+  });
+
+  // DELETE /api/pipelines/:pipelineId/stages/:id
+  app.delete("/api/pipelines/:pipelineId/stages/:id", async (request: any, reply: any) => {
+    const { pipelineId, id } = request.params as { pipelineId: string; id: string };
+
+    const stage = await app.prisma.stage.findFirst({ where: { id, pipelineId } });
+    if (!stage) return reply.code(404).send({ error: "Stage not found" });
+
+    await app.prisma.stage.delete({ where: { id } });
+    return reply.send({ message: "Stage deleted" });
+  });
 }
