@@ -228,12 +228,24 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     return reply.code(200).send({ message: "Password reset successfully" });
   });
 
-  // ─── Google OAuth ──────────────────────────────────────
+  // ─── Google OAuth (manual flow) ────────────────────────
 
   // GET /api/auth/google — Redirect to Google OAuth consent page
   app.get("/api/auth/google", async (_request: any, reply: any) => {
-    const url = app.googleAuth.generateAuthorizationUri({ scope: ["email", "profile"] });
-    return reply.redirect(url.toString());
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    if (!clientId || !clientSecret) {
+      return reply.code(503).send({ error: "Google OAuth not configured" });
+    }
+    const redirectUri = `${process.env.APP_URL || "http://localhost:8080"}/api/auth/google/callback`;
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: "email profile",
+      access_type: "online",
+    });
+    return reply.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
   });
 
   // GET /api/auth/google/callback — Handle Google OAuth callback
@@ -242,9 +254,28 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     if (!code) return reply.code(400).send({ error: "Missing authorization code" });
 
     try {
-      const { token } = await app.googleAuth.getAccessTokenFromAuthorizationCodeFlow(code);
+      const clientId = process.env.GOOGLE_CLIENT_ID!;
+      const clientSecret = process.env.GOOGLE_CLIENT_SECRET!;
+      const redirectUri = `${process.env.APP_URL || "http://localhost:8080"}/api/auth/google/callback`;
+
+      // Exchange code for token
+      const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: "authorization_code",
+        }).toString(),
+      });
+      if (!tokenResp.ok) return reply.code(500).send({ error: "Google token exchange failed" });
+      const tokenData = (await tokenResp.json()) as { access_token: string };
+
+      // Get user info
       const userInfoResp = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
-        headers: { Authorization: `Bearer ${token.access_token}` },
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
       });
       if (!userInfoResp.ok) return reply.code(500).send({ error: "Failed to get user info from Google" });
       const userInfo = (await userInfoResp.json()) as { id: string; email: string; name: string };
@@ -253,9 +284,8 @@ export async function registerAuthRoutes(app: FastifyInstance) {
       if (!user) {
         user = await app.prisma.user.create({ data: { email: userInfo.email, name: userInfo.name || "", isEmailVerified: true } });
       } else if (!user.password) {
-        // Existing user without password — link Google account
         await app.prisma.session.create({
-          data: { userId: user.id, token: generateToken(), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), provider: "google", providerId: userInfo.id, accessToken: token.access_token },
+          data: { userId: user.id, token: generateToken(), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), provider: "google", providerId: userInfo.id, accessToken: tokenData.access_token },
         });
       }
 
@@ -269,12 +299,21 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     }
   });
 
-  // ─── GitHub OAuth ──────────────────────────────────────
+  // ─── GitHub OAuth (manual flow) ────────────────────────
 
   // GET /api/auth/github — Redirect to GitHub OAuth consent page
-  app.get("/api/auth/github", async (request: any, reply: any) => {
-    const url = await app.githubAuth.generateAuthorizationUri(request, reply);
-    return reply.redirect(url);
+  app.get("/api/auth/github", async (_request: any, reply: any) => {
+    const clientId = process.env.GITHUB_CLIENT_ID;
+    if (!clientId) {
+      return reply.code(503).send({ error: "GitHub OAuth not configured" });
+    }
+    const redirectUri = `${process.env.APP_URL || "http://localhost:8080"}/api/auth/github/callback`;
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      scope: "read:user user:email",
+    });
+    return reply.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
   });
 
   // GET /api/auth/github/callback — Handle GitHub OAuth callback
@@ -283,18 +322,40 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     if (!code) return reply.code(400).send({ error: "Missing authorization code" });
 
     try {
-      const tokenObj = await app.githubAuth.getAccessTokenFromAuthorizationCodeFlow(request, reply);
-      const userInfoResp = await fetch("https://api.github.com/user", {
-        headers: { Authorization: `Bearer ${tokenObj.token.access_token}`, Accept: "application/json" },
+      const clientId = process.env.GITHUB_CLIENT_ID!;
+      const clientSecret = process.env.GITHUB_CLIENT_SECRET!;
+      const redirectUri = `${process.env.APP_URL || "http://localhost:8080"}/api/auth/github/callback`;
+
+      // Exchange code for token
+      const tokenResp = await fetch("https://github.com/login/oauth/access_token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+        }),
       });
-      if (!userInfoResp.ok) return reply.code(500).send({ error: "Failed to get user info from GitHub" });
-      const userInfo = (await userInfoResp.json()) as { id: number; email: string | null; login: string; name?: string };
+      const tokenText = await tokenResp.text();
+      console.log("GITHUB TOKEN RESPONSE:", tokenResp.status, tokenText);
+      if (!tokenResp.ok) return reply.code(500).send({ error: "GitHub token exchange failed", details: tokenText });
+      const tokenData = JSON.parse(tokenText) as { access_token: string };
+
+      // Get user info
+      const userInfoResp = await fetch("https://api.github.com/user", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/json" },
+      });
+      const userInfoText = await userInfoResp.text();
+      console.log("GITHUB USER INFO RESPONSE:", userInfoResp.status, userInfoText);
+      if (!userInfoResp.ok) return reply.code(500).send({ error: "Failed to get user info from GitHub", details: userInfoText });
+      const userInfo = JSON.parse(userInfoText) as { id: number; email: string | null; login: string; name?: string };
 
       // GitHub may require a separate call for primary email
       let email = userInfo.email;
       if (!email) {
         const emailResp = await fetch("https://api.github.com/user/emails", {
-          headers: { Authorization: `Bearer ${tokenObj.token.access_token}`, Accept: "application/json" },
+          headers: { Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/json" },
         });
         if (emailResp.ok) {
           const emails: Array<{ email: string; primary: boolean }> = await emailResp.json();
@@ -309,9 +370,8 @@ export async function registerAuthRoutes(app: FastifyInstance) {
       if (!user) {
         user = await app.prisma.user.create({ data: { email, name: userInfo.name || userInfo.login, isEmailVerified: true } });
       } else if (!user.password) {
-        // Existing user without password — link GitHub account
         await app.prisma.session.create({
-          data: { userId: user.id, token: generateToken(), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), provider: "github", providerId, accessToken: tokenObj.token.access_token },
+          data: { userId: user.id, token: generateToken(), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), provider: "github", providerId, accessToken: tokenData.access_token },
         });
       }
 
@@ -320,8 +380,8 @@ export async function registerAuthRoutes(app: FastifyInstance) {
 
       return reply.redirect(`/?oauth=success&token=${jwtToken}`);
     } catch (err: any) {
-      console.error("GITHUB OAUTH ERROR:", err.message);
-      return reply.code(500).send({ error: "GitHub OAuth failed" });
+      console.error("GITHUB OAUTH ERROR:", err.message, err.cause);
+      return reply.code(500).send({ error: "GitHub OAuth failed", details: err.message });
     }
   });
 }

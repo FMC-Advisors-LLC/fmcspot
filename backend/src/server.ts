@@ -15,7 +15,6 @@ import { registerPipelinesRoutes } from "./modules/pipelines/pipelineRoutes.js";
 import { registerTasksRoutes } from "./modules/tasks/taskRoutes.js";
 import { registerNotesRoutes } from "./modules/notes/notesRoutes.js";
 import { registerAuthRoutes } from "./modules/auth/authRoutes.js";
-import oauthPlugin from "./lib/oauth.js";
 
 // Prisma client
 import { prisma } from "./lib/prisma.js";
@@ -68,8 +67,7 @@ async function registerPlugins() {
 
   await app.register(swaggerUi, { routePrefix: "/docs", static: true });
 
-  // OAuth strategies (Google + GitHub)
-  await app.register(oauthPlugin);
+  // OAuth is handled directly in authRoutes.ts (manual flow, no plugin)
 }
 
 // ─── Routes ──────────────────────────────────────────────
@@ -82,7 +80,7 @@ async function registerRoutes() {
   app.addHook("onRequest", async (request, reply) => {
     if (request.url === "/health" || request.url?.startsWith("/docs")) return;
     // Skip JWT for public auth endpoints
-    if (request.url?.startsWith("/api/auth/register") || request.url?.startsWith("/api/auth/login") || request.url?.startsWith("/api/auth/reset-password") || request.url?.startsWith("/api/auth/forgot-password") || request.url?.startsWith("/api/auth/verify-email")) return;
+    if (request.url?.startsWith("/api/auth/register") || request.url?.startsWith("/api/auth/login") || request.url?.startsWith("/api/auth/reset-password") || request.url?.startsWith("/api/auth/forgot-password") || request.url?.startsWith("/api/auth/verify-email") || request.url?.startsWith("/api/auth/google") || request.url?.startsWith("/api/auth/github")) return;
     try {
       await request.jwtVerify();
     } catch {

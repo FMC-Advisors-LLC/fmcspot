@@ -114,11 +114,11 @@ export default function LoginPage() {
           <div style={{ flex: 1, height: 1, background: "#e5e7eb" }} />
         </div>
 
-        <button className="btn-secondary" style={{ width: "100%", marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-          🔑 Google Sign-In (coming soon)
+        <button className="btn-secondary" style={{ width: "100%", marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }} onClick={() => window.location.href = "/api/auth/google"}>
+          🔑 Google Sign-In
         </button>
-        <button className="btn-secondary" style={{ width: "100%", marginBottom: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-          🐙 GitHub Sign-In (coming soon)
+        <button className="btn-secondary" style={{ width: "100%", marginBottom: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }} onClick={() => window.location.href = "/api/auth/github"}>
+          🐙 GitHub Sign-In
         </button>
 
         <p style={{ fontSize: 14, color: "var(--text-muted)" }}>

@@ -5,6 +5,22 @@ import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 
+// Handle OAuth callback — extract token from URL and store in localStorage
+if (typeof window !== "undefined") {
+  const checkOAuth = () => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthSuccess = params.get("oauth");
+    const token = params.get("token");
+    if (oauthSuccess === "success" && token) {
+      localStorage.setItem("token", token);
+      const url = new URL(window.location.href);
+      url.search = "";
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
+  checkOAuth();
+}
+
 interface StatsCardProps {
   title: string; value: string | number; icon: string; trend?: string; color: string;
 }
