@@ -10,6 +10,22 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [verificationStatus, setVerificationStatus] = useState<{ verified: boolean; email: string } | null>(null);
+
+  // Check verification status when email changes
+  const checkVerification = async (email: string) => {
+    if (!email) return;
+    try {
+      const res = await fetch(`/api/auth/verification-status?email=${encodeURIComponent(email)}`, { credentials: "include" });
+      const data = await res.json();
+      if (res.ok) setVerificationStatus({ verified: data.isEmailVerified, email });
+    } catch { /* ignore */ }
+  };
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setEmail(e.target.value);
+    checkVerification(e.target.value);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,6 +50,22 @@ export default function LoginPage() {
     finally { setLoading(false); }
   };
 
+  const handleResendVerification = async () => {
+    if (!verificationStatus?.email) return;
+    setError("");
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: verificationStatus.email }),
+      });
+      const data = await res.json();
+      if (!res.ok) setError(data.error || "Failed to resend");
+      else setError("Verification email resent! Check your inbox.");
+    } catch { setError("Network error. Please try again."); }
+  };
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f9fafb" }}>
       <div className="modal-content" style={{ maxWidth: 420, textAlign: "center" }}>
@@ -46,15 +78,28 @@ export default function LoginPage() {
           </div>
         )}
 
+        {verificationStatus && !verificationStatus.verified && (
+          <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "10px 16px", marginBottom: 16, color: "#92400e", fontSize: 13 }}>
+            <strong>Verify your email</strong> — you must verify before signing in.
+            <button onClick={handleResendVerification} style={{ marginLeft: 8, background: "none", border: "none", color: "#ff4800", cursor: "pointer", fontWeight: 500, fontSize: 13 }}>
+              Resend verification
+            </button>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 16, textAlign: "left" }}>
             <label style={{ display: "block", marginBottom: 6, fontSize: 14, fontWeight: 500 }}>Email</label>
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input-field" placeholder="you@company.com" />
           </div>
 
-          <div style={{ marginBottom: 24, textAlign: "left" }}>
+          <div style={{ marginBottom: 8, textAlign: "left" }}>
             <label style={{ display: "block", marginBottom: 6, fontSize: 14, fontWeight: 500 }}>Password</label>
             <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="input-field" placeholder="••••••••" />
+          </div>
+
+          <div style={{ textAlign: "right", marginBottom: 16 }}>
+            <Link href="/forgot-password" style={{ fontSize: 13, color: "#ff4800", fontWeight: 500 }}>Forgot password?</Link>
           </div>
 
           <button type="submit" className="btn-primary" style={{ width: "100%", marginBottom: 16 }} disabled={loading}>

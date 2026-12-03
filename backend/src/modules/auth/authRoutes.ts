@@ -1,5 +1,6 @@
 import { FastifyInstance } from "fastify";
 import crypto from "node:crypto";
+import { sendVerificationEmail, sendPasswordResetEmail } from "../../lib/email.js";
 
 // ─── Rate Limiter (in-memory, replace with Redis in prod) ──────────────
 
@@ -89,12 +90,11 @@ export async function registerAuthRoutes(app: FastifyInstance) {
 
     // Create verification token (expires in 24h)
     await app.prisma.passwordResetToken.create({
-      data: { token: verifyToken, userId: user.id, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+      data: { token: verifyToken, userId: user.id, type: "email_verification", expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
     });
 
-    // In production: send verification email here
-    // const mailer = new MailService();
-    // await mailer.sendVerificationEmail(user.email, verifyToken);
+    // Send verification email (dev mode logs to console)
+    await sendVerificationEmail(user.email, verifyToken);
 
     const token = app.jwt.sign({ sub: user.id, email: user.email }, { expiresIn: "7d" });
 
@@ -148,34 +148,45 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     return reply.send(user);
   });
 
+  // GET /api/auth/verification-status — check if an email is verified (public endpoint)
+  app.get("/api/auth/verification-status", async (request: any, reply: any) => {
+    const { email } = request.query as { email: string };
+    if (!email) return reply.code(400).send({ error: "Email query parameter required" });
+
+    const user = await app.prisma.user.findUnique({ where: { email }, select: { isEmailVerified: true } });
+    return reply.send({ isEmailVerified: user?.isEmailVerified ?? false });
+  });
+
   // GET /api/auth/verify-email/:token
   app.get("/api/auth/verify-email/:token", async (request: any, reply: any) => {
     const { token } = request.params as { token: string };
 
     const resetToken = await app.prisma.passwordResetToken.findFirst({
-      where: { token, expiresAt: { gt: new Date() } },
+      where: { token, type: "email_verification", expiresAt: { gt: new Date() } },
     });
 
-    if (!resetToken) return reply.code(400).send({ error: "Invalid or expired verification link" });
+    if (!resetToken) return reply.code(401).send({ error: "Invalid or expired verification link" });
 
-    await app.prisma.user.update({ where: { id: resetToken.userId }, data: { isEmailVerified: true } });
+    await app.prisma.user.update({ where: { id: resetToken.userId }, data: { isEmailVerified: true, emailVerificationToken: null } });
     await app.prisma.passwordResetToken.delete({ where: { id: resetToken.id } });
 
-    return reply.send({ message: "Email verified successfully! You can now sign in." });
+    return reply.code(200).send({ message: "Email verified successfully! You can now sign in." });
   });
 
   // POST /api/auth/resend-verification
   app.post("/api/auth/resend-verification", async (request: any, reply: any) => {
     const { email } = request.body as { email: string };
     const user = await app.prisma.user.findUnique({ where: { email } });
-    if (!user || user.isEmailVerified) return reply.send({ message: "Already verified or not found" });
+    if (!user || user.isEmailVerified) return reply.code(400).send({ error: "Already verified or not found" });
 
     const token = generateToken();
     await app.prisma.passwordResetToken.create({
-      data: { token, userId: user.id, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+      data: { token, userId: user.id, type: "email_verification", expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
     });
 
-    return reply.send({ message: "Verification email sent" });
+    await sendVerificationEmail(user.email, token);
+
+    return reply.code(200).send({ message: "Verification email sent" });
   });
 
   // POST /api/auth/forgot-password
@@ -184,14 +195,17 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     if (!email) return reply.code(400).send({ error: "Email is required" });
 
     const user = await app.prisma.user.findUnique({ where: { email } });
-    if (!user) return reply.send({ message: "If the email exists, a reset link has been sent" });
+    // Always return 200 for security — don't reveal whether the email exists
+    if (!user) return reply.code(200).send({ message: "If the email exists, a reset link has been sent" });
 
     const token = generateToken();
     await app.prisma.passwordResetToken.create({
-      data: { token, userId: user.id, expiresAt: new Date(Date.now() + 60 * 60 * 1000) }, // 1 hour
+      data: { token, userId: user.id, type: "password_reset", expiresAt: new Date(Date.now() + 60 * 60 * 1000) }, // 1 hour
     });
 
-    return reply.send({ message: "If the email exists, a reset link has been sent" });
+    await sendPasswordResetEmail(user.email, token);
+
+    return reply.code(200).send({ message: "If the email exists, a reset link has been sent" });
   });
 
   // POST /api/auth/reset-password
@@ -203,15 +217,15 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     if (pwError) return reply.code(400).send({ error: pwError });
 
     const resetToken = await app.prisma.passwordResetToken.findFirst({
-      where: { token, expiresAt: { gt: new Date() } },
+      where: { token, type: "password_reset", expiresAt: { gt: new Date() } },
     });
-    if (!resetToken) return reply.code(400).send({ error: "Invalid or expired token" });
+    if (!resetToken) return reply.code(401).send({ error: "Invalid or expired token" });
 
     const hashedPassword = await hashPassword(password);
     await app.prisma.user.update({ where: { id: resetToken.userId }, data: { password: hashedPassword } });
     await app.prisma.passwordResetToken.delete({ where: { id: resetToken.id } });
 
-    return reply.send({ message: "Password reset successfully" });
+    return reply.code(200).send({ message: "Password reset successfully" });
   });
 
   // ─── Google OAuth ──────────────────────────────────────

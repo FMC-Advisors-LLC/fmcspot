@@ -55,6 +55,7 @@ model PasswordResetToken {
   token      String   @unique
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String   // "email_verification" or "password_reset"
   expiresAt  DateTime
   createdAt  DateTime @default(now())
 
