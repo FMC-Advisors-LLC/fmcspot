@@ -135,7 +135,7 @@ export default function LoginPage() {
                 body: JSON.stringify({ email: "keith-test@visualgov.com", password: "MySecurePass123!" }),
               });
               const data = await res.json();
-              if (res.ok) { localStorage.setItem("token", data.token); window.location.href = "/"; }
+              if (res.ok) { localStorage.setItem("token", data.token); router.push("/"); }
               else { alert("Debug login failed: " + data.error); }
             }}>
               🐛 Debug Login (keith-test@visualgov.com)

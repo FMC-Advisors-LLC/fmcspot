@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 const navSections = [
   { label: "CRM", items: [
@@ -19,9 +20,10 @@ const navSections = [
 
 export default function Sidebar({ activePath }: { activePath?: string }) {
   const [collapsed, setCollapsed] = useState(false);
+  const router = useRouter();
 
   const navigate = (href: string) => {
-    if (typeof window !== "undefined") window.location.href = href;
+    router.push(href);
   };
 
   return (
