@@ -38,10 +38,47 @@ export async function registerContactsRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string };
     const contact = await app.prisma.contact.findUnique({
       where: { id },
-      include: { deals: true, tasks: true, notes: true, companies: { include: { company: true } } },
+      include: { tasks: true, notes: true, companyContacts: { include: { company: true } }, deals: true },
     });
     if (!contact) return reply.code(404).send({ error: "Contact not found" });
     return reply.send(contact);
+  });
+
+  // GET /api/contacts/:id/activities — timeline of activities for this contact
+  app.get("/api/contacts/:id/activities", async (request: any, reply: any) => {
+    const { id } = request.params as { id: string };
+
+    const [activities, tasks, notes] = await Promise.all([
+      app.prisma.activity.findMany({ where: { contactId: id }, orderBy: { createdAt: "desc" }, take: 50 }),
+      app.prisma.task.findMany({ where: { contactId: id }, orderBy: { dueDate: "asc" }, take: 20 }),
+      app.prisma.note.findMany({ where: { contactId: id }, orderBy: { createdAt: "desc" }, take: 20 }),
+    ]);
+
+    const timeline = [
+      ...activities.map((a) => ({ ...a, source: "activity" })),
+      ...tasks.map((t) => ({ id: `task-${t.id}`, type: "task", subject: t.title, description: t.description, createdAt: t.createdAt, source: "task" })),
+      ...notes.map((n) => ({ id: `note-${n.id}`, type: "note", subject: n.title, description: n.content, createdAt: n.createdAt, source: "note" })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    return reply.send({ activities: timeline });
+  });
+
+  // POST /api/contacts/:id/notes — add a note to this contact
+  app.post("/api/contacts/:id/notes", async (request: any, reply: any) => {
+    const { id } = request.params as { id: string };
+    const body = request.body as { title?: string; content?: string };
+
+    if (!body.title) return reply.code(400).send({ error: "Title is required" });
+
+    const contact = await app.prisma.contact.findUnique({ where: { id } });
+    if (!contact) return reply.code(404).send({ error: "Contact not found" });
+
+    const note = await app.prisma.note.create({
+      data: { title: body.title, content: body.content || "", contactId: id, createdBy: request.user.sub },
+    });
+
+    await app.prisma.activity.create({ data: { type: "note_created", subject: `Note added: ${body.title}`, contactId: id } });
+    return reply.code(201).send(note);
   });
 
   // POST /api/contacts — create

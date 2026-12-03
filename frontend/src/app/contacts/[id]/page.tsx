@@ -3,160 +3,169 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { getAuthHeaders } from "@/lib/api";
+
+interface ContactDetail {
+  id: string; email: string; firstName?: string; lastName?: string; phone?: string;
+  website?: string; company?: string; status: string; createdAt: string; updatedAt: string;
+}
+
+interface TimelineItem {
+  id: string; type: string; subject: string; description?: string; contactId?: string;
+  companyId?: string; dealId?: string; metadata?: Record<string, any>; createdAt: string;
+}
+
+interface Task {
+  id: string; title: string; status: string; priority: string; dueDate?: string;
+  assignee?: { name: string }; contact?: ContactDetail; company?: { name: string };
+}
 
 export default function ContactDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const [contact, setContact] = useState<any>(null);
-  const [timeline, setTimeline] = useState<any[]>([]);
+  const [contact, setContact] = useState<ContactDetail | null>(null);
+  const [timeline, setTimeline] = useState<TimelineItem[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("timeline");
+  const [showNoteModal, setShowNoteModal] = useState(false);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
 
-  useEffect(() => { loadContact(); }, [params.id]);
+  useEffect(() => { loadData(); }, [params.id]);
 
-  const loadContact = async () => {
+  const loadData = async () => {
     setLoading(true);
     try {
-      const [contactRes, timelineRes] = await Promise.all([
-        fetch(`/api/contacts/${params.id}`),
-        fetch(`/api/contacts/${params.id}/activity-timeline`),
-      ]);
-      setContact(await contactRes.json());
-      setTimeline((await timelineRes.json()).timeline || []);
+      const token = localStorage.getItem("token");
+      if (!token) { router.push("/login"); return; }
+      const headers = getAuthHeaders();
+
+      const contactRes = await fetch(`/api/contacts/${params.id}`, { headers });
+      if (contactRes.ok) setContact(await contactRes.json());
+
+      // Fetch timeline from activities endpoint
+      const activityRes = await fetch(`/api/contacts/${params.id}/activities`, { headers });
+      if (activityRes.ok) {
+        const data = await activityRes.json();
+        setTimeline(data.activities || []);
+      }
+
+      // Fetch related tasks
+      const taskRes = await fetch(`/api/tasks?contactId=${params.id}`, { headers });
+      if (taskRes.ok) {
+        const data = await taskRes.json();
+        setTasks(data.data || []);
+      }
     } catch {} finally { setLoading(false); }
   };
 
-  if (loading) return <p>Loading...</p>;
-  if (!contact) return <p>Contact not found.</p>;
+  const handleSaveNote = async () => {
+    if (!noteTitle.trim()) return;
+    const res = await fetch(`/api/contacts/${params.id}/notes`, {
+      method: "POST",
+      headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ title: noteTitle, content: noteContent }),
+    });
+    if (res.ok) { setShowNoteModal(false); setNoteTitle(""); setNoteContent(""); loadData(); }
+  };
 
-  const displayName = contact.firstName && contact.lastName ? `${contact.firstName} ${contact.lastName}` : contact.email;
+  const displayName = contact ? [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.email : "";
+
+  if (loading) return <div style={{ padding: 40, textAlign: "center" }}><p>Loading...</p></div>;
+  if (!contact) return <div style={{ padding: 40, textAlign: "center" }}><p>Contact not found.</p><Link href="/contacts" style={{ color: "#ff4800" }}>← Back to contacts</Link></div>;
+
+  const statusColors: Record<string, string> = { lead: "#3b82f6", customer: "#10b981", churned: "#ef4444" };
+  const priorityColors: Record<string, string> = { low: "#9ca3af", medium: "#3b82f6", high: "#f59e0b", urgent: "#ef4444" };
 
   return (
-    <div>
+    <div style={{ padding: "24px 32px", maxWidth: 1200 }}>
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
         <div>
-          <Link href="/contacts" style={{ color: "#6b7280", textDecoration: "none", fontSize: 14, display: "inline-block", marginBottom: 8 }}>← Back to Contacts</Link>
+          <Link href="/contacts" style={{ color: "#888", textDecoration: "none", fontSize: 13, marginBottom: 8, display: "block" }}>← Back to contacts</Link>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>{displayName}</h1>
-          {contact.email && <p style={{ margin: "4px 0 0", color: "var(--text-muted)" }}>{contact.email}</p>}
+          <p style={{ margin: "4px 0 0", color: "var(--text-muted)" }}>{contact.email}</p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <Link href={`/contacts/${params.id}/edit`} className="btn-secondary">Edit</Link>
+        <button onClick={() => router.push(`/contacts/${params.id}/edit`)} className="btn-primary" style={{ padding: "8px 16px" }}>Edit</button>
+      </div>
+
+      {/* Avatar + Status */}
+      <div style={{ display: "flex", gap: 24, marginBottom: 24, flexWrap: "wrap" }}>
+        <div style={{ width: 80, height: 80, borderRadius: "50%", background: "#ff4800", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, fontWeight: 700 }}>
+          {displayName.charAt(0).toUpperCase()}
+        </div>
+        <div style={{ flex: 1, minWidth: 200 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+            <span className="badge" style={{ background: statusColors[contact.status] || "#9ca3af", color: "#fff", padding: "4px 12px", borderRadius: 12, fontSize: 12 }}>{contact.status}</span>
+          </div>
+          <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>Created {new Date(contact.createdAt).toLocaleDateString()}</p>
         </div>
       </div>
 
-      {/* Two-panel layout */}
-      <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-        {/* Left panel — info */}
-        <div className="card" style={{ flex: "0 0 320px" }}>
-          {/* Avatar */}
-          <div style={{ width: 80, height: 80, borderRadius: "50%", background: "#ff4800", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, fontWeight: 700, marginBottom: 16 }}>
-            {displayName.charAt(0).toUpperCase()}
-          </div>
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: 0, borderBottom: "2px solid var(--border)", marginBottom: 24 }}>
+        {[["timeline", "Timeline"], ["tasks", "Tasks"]].map(([key, label]) => (
+          <div key={key} onClick={() => setActiveTab(key)} style={{
+            padding: "10px 20px", cursor: "pointer", borderBottom: activeTab === key ? "3px solid #ff4800" : "none",
+            color: activeTab === key ? "#ff4800" : "var(--text-muted)", fontWeight: activeTab === key ? 600 : 400, fontSize: 14,
+          }}>{label}</div>
+        ))}
+      </div>
 
-          {/* Status */}
-          <div style={{ marginBottom: 24 }}>
-            <label style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>STATUS</label>
-            <span className={`badge-${contact.status}`} style={{ display: "inline-block", padding: "4px 12px", borderRadius: 99, fontSize: 13, fontWeight: 500 }}>{contact.status}</span>
-          </div>
-
-          {/* Properties */}
-          {[
-            { label: "EMAIL", value: contact.email },
-            { label: "PHONE", value: contact.phone },
-            { label: "COMPANY", value: contact.company },
-            { label: "CREATED", value: contact.createdAt ? new Date(contact.createdAt).toLocaleDateString() : "" },
-          ].map(({ label, value }) => (
-            <div key={label} style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}>{label}</label>
-              <span style={{ fontSize: 14 }}>{value || "—"}</span>
-            </div>
-          ))}
-
-          {/* Custom properties */}
-          {contact.properties && Object.keys(contact.properties).length > 0 && (
-            <div style={{ marginTop: 24, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
-              <label style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 8 }}>CUSTOM PROPERTIES</label>
-              {Object.entries(contact.properties).map(([key, val]) => (
-                <div key={key} style={{ marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{key}: </span>
-                  <span style={{ fontSize: 14 }}>{String(val)}</span>
+      {/* Tab Content */}
+      <div className="card">
+        {activeTab === "timeline" && (
+          <div>
+            {(timeline.length === 0) ? (
+              <p style={{ color: "var(--text-muted)", textAlign: "center", padding: 32 }}>No activity yet.</p>
+            ) : timeline.map((item: TimelineItem) => (
+              <div key={item.id} style={{ display: "flex", gap: 16, padding: "12px 0", borderBottom: "1px solid var(--border)" }}>
+                <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#f3f4f6", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>{getActivityIcon(item.type)}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 500, fontSize: 14 }}>{item.subject}</div>
+                  {item.description && <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 2 }}>{item.description}</div>}
+                  <div style={{ fontSize: 11, color: "#888", marginTop: 4 }}>{new Date(item.createdAt).toLocaleString()}</div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Right panel — tabs */}
-        <div className="card" style={{ flex: 1, minWidth: 320 }}>
-          <div className="tab-bar">
-            {["timeline", "deals", "tasks", "notes"].map((tab) => (
-              <button key={tab} className={`tab-item ${activeTab === tab ? "active" : ""}`} onClick={() => setActiveTab(tab)}>{tab.charAt(0).toUpperCase() + tab.slice(1)}</button>
+              </div>
             ))}
           </div>
+        )}
 
-          {activeTab === "timeline" && (
-            <div>
-              {timeline.length === 0 ? (
-                <p style={{ color: "var(--text-muted)", textAlign: "center", padding: 32 }}>No activity yet.</p>
-              ) : timeline.map((item, i) => (
-                <div key={i} style={{ display: "flex", gap: 12, paddingBottom: 16, borderBottom: "1px solid var(--border)", marginBottom: 8 }}>
-                  <span style={{ fontSize: 20 }}>{getActivityIcon(item.source)}</span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, fontWeight: 500 }}>{item.subject || item.title || "Note"}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
-                      {new Date(item.displayDate).toLocaleString()} · {item.source}
-                    </div>
-                  </div>
+        {activeTab === "tasks" && (
+          <div>
+            {(tasks.length === 0) ? (
+              <p style={{ color: "var(--text-muted)", textAlign: "center", padding: 32 }}>No tasks for this contact.</p>
+            ) : tasks.map((task: Task) => (
+              <div key={task.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
+                <div>
+                  <div style={{ fontWeight: 500, fontSize: 14 }}>{task.title}</div>
+                  <span className="badge" style={{ background: priorityColors[task.priority] || "#9ca3af", color: "#fff", padding: "2px 8px", borderRadius: 8, fontSize: 11, marginLeft: 8 }}>{task.priority}</span>
                 </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === "deals" && (
-            <div>
-              {(contact.deals || []).length === 0 ? (
-                <p style={{ color: "var(--text-muted)", textAlign: "center", padding: 32 }}>No deals linked.</p>
-              ) : contact.deals.map((deal: any) => (
-                <Link key={deal.id} href={`/deals/${deal.id}`} style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border)", textDecoration: "none", color: "inherit" }}>
-                  <div>
-                    <div style={{ fontWeight: 500 }}>{deal.title}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{deal.pipeline?.name}</div>
-                  </div>
-                  <span className="badge-active" style={{ display: "inline-block", padding: "2px 8px", borderRadius: 99, fontSize: 11 }}>{deal.stage.name}</span>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {activeTab === "tasks" && (
-            <div>
-              {(contact.tasks || []).length === 0 ? (
-                <p style={{ color: "var(--text-muted)", textAlign: "center", padding: 32 }}>No tasks assigned.</p>
-              ) : contact.tasks.map((task: any) => (
-                <div key={task.id} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
-                  <span style={{ fontWeight: 500 }}>{task.title}</span>
+                <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+                  <span className="badge" style={{ background: task.status === "completed" ? "#10b981" : "#f3f4f6", color: task.status === "completed" ? "#fff" : "var(--text-muted)", padding: "2px 8px", borderRadius: 8, fontSize: 11 }}>{task.status}</span>
                   <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{task.dueDate ? new Date(task.dueDate).toLocaleDateString() : "No due date"}</span>
                 </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === "notes" && (
-            <div>
-              {(contact.notes || []).length === 0 ? (
-                <p style={{ color: "var(--text-muted)", textAlign: "center", padding: 32 }}>No notes yet.</p>
-              ) : contact.notes.map((note: any) => (
-                <div key={note.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
-                  <div style={{ fontWeight: 500 }}>{note.title}</div>
-                  {note.content && <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4, whiteSpace: "pre-wrap" }}>{note.content.substring(0, 200)}{note.content.length > 200 ? "..." : ""}</div>}
-                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>Created {new Date(note.createdAt).toLocaleDateString()}</div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Note Modal */}
+      {showNoteModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }} onClick={() => setShowNoteModal(false)}>
+          <div className="card" style={{ width: 480, padding: 24 }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: "0 0 16px" }}>Add Note</h3>
+            <input value={noteTitle} onChange={(e) => setNoteTitle(e.target.value)} placeholder="Title" style={{ width: "100%", padding: "8px 12px", marginBottom: 12, border: "1px solid var(--border)", borderRadius: 6 }} />
+            <textarea value={noteContent} onChange={(e) => setNoteContent(e.target.value)} placeholder="Content" rows={4} style={{ width: "100%", padding: "8px 12px", marginBottom: 16, border: "1px solid var(--border)", borderRadius: 6 }} />
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn-secondary" onClick={() => setShowNoteModal(false)}>Cancel</button>
+              <button className="btn-primary" onClick={handleSaveNote}>Save</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
