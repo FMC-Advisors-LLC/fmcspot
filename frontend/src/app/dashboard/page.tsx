@@ -2,111 +2,180 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
-import { getAuthHeaders } from "@/lib/api";
 
-interface StatsCardProps {
-  title: string;
-  value: string | number;
-  icon: string;
-  trend?: string;
-}
+function DashboardPage() {
+  const router = useRouter();
+  const [stats, setStats] = useState({
+    contacts: 0,
+    companies: 0,
+    deals: 0,
+    tasks: 0,
+  });
+  const [loading, setLoading] = useState(true);
 
-function StatsCard({ title, value, icon, trend }: StatsCardProps) {
-  return (
-    <div className="card" style={{ flex: 1, minWidth: 200 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-        <span style={{ fontSize: 14, color: "var(--text-muted)" }}>{title}</span>
-        <span style={{ fontSize: 24 }}>{icon}</span>
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+
+    Promise.all([
+      fetch("/api/contacts", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      fetch("/api/companies", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      fetch("/api/deals", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      fetch("/api/tasks", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+    ])
+      .then(([contacts, companies, deals, tasks]) => {
+        setStats({
+          contacts: Array.isArray(contacts) ? contacts.length : 0,
+          companies: Array.isArray(companies) ? companies.length : 0,
+          deals: Array.isArray(deals) ? deals.length : 0,
+          tasks: Array.isArray(tasks) ? tasks.length : 0,
+        });
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [router]);
+
+  const statCards = [
+    {
+      label: "Contacts",
+      value: stats.contacts,
+      href: "/contacts",
+      icon: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <circle cx="10" cy="7" r="3" />
+          <path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+        </svg>
+      ),
+      color: "var(--info)",
+      bg: "var(--info-bg)",
+    },
+    {
+      label: "Companies",
+      value: stats.companies,
+      href: "/companies",
+      icon: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <rect x="4" y="6" width="12" height="11" rx="1" />
+          <path d="M7 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
+          <path d="M8 10h4M8 13h4" />
+        </svg>
+      ),
+      color: "var(--success)",
+      bg: "var(--success-bg)",
+    },
+    {
+      label: "Deals",
+      value: stats.deals,
+      href: "/deals",
+      icon: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M3 17l4-4 3 3 7-7" />
+          <path d="M14 6h3v3" />
+        </svg>
+      ),
+      color: "var(--accent)",
+      bg: "var(--accent-light)",
+    },
+    {
+      label: "Tasks",
+      value: stats.tasks,
+      href: "/tasks",
+      icon: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M9 11l2 2 4-4" />
+          <rect x="3" y="3" width="14" height="14" rx="2" />
+        </svg>
+      ),
+      color: "var(--warning)",
+      bg: "var(--warning-bg)",
+    },
+  ];
+
+  if (loading) {
+    return (
+      <div style={{ padding: 48, textAlign: "center", color: "var(--text-secondary)" }}>
+        Loading dashboard...
       </div>
-      <div style={{ fontSize: 32, fontWeight: 700 }}>{value}</div>
-      {trend && (
-        <span style={{ fontSize: 12, color: trend.startsWith("+") ? "#10b981" : "#ef4444", marginTop: 4, display: "block" }}>
-          {trend} vs last month
-        </span>
+    );
+  }
+
+  return (
+    <div>
+      <div style={{ marginBottom: 32 }}>
+        <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
+          Dashboard
+        </h1>
+        <p style={{ fontSize: 15, color: "var(--text-secondary)" }}>
+          Welcome back. Here's what's happening with your CRM.
+        </p>
+      </div>
+
+      <div className="stats-grid">
+        {statCards.map((stat) => (
+          <Link key={stat.label} href={stat.href} style={{ textDecoration: "none" }}>
+            <div className="stat-card">
+              <div className="stat-card-header">
+                <div className="stat-card-label">{stat.label}</div>
+                <div
+                  className="stat-card-icon"
+                  style={{ background: stat.bg, color: stat.color }}
+                >
+                  {stat.icon}
+                </div>
+              </div>
+              <div className="stat-card-value">{stat.value}</div>
+              <div className="stat-card-trend positive">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M7 11V3M7 3l-3 3M7 3l3 3" />
+                </svg>
+                <span>Active</span>
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {stats.contacts === 0 && stats.companies === 0 && stats.deals === 0 && (
+        <div className="card" style={{ marginTop: 32 }}>
+          <div className="empty-state">
+            <div className="empty-state-icon">🚀</div>
+            <div className="empty-state-title">Get started with FMCSpot</div>
+            <div className="empty-state-description">
+              Add your first contacts, companies, and deals to start managing your sales pipeline.
+            </div>
+            <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+              <Link href="/contacts" className="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M8 3v10M3 8h10" />
+                </svg>
+                Add Contact
+              </Link>
+              <Link href="/companies" className="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M8 3v10M3 8h10" />
+                </svg>
+                Add Company
+              </Link>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
 }
 
-interface Deal {
-  id: string;
-  title: string;
-  amount?: number | string;
-  stage?: { name: string };
-}
-
-export default function DashboardPage() {
-  const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({ contacts: 0, companies: 0, deals: 0, tasks: 0 });
-  const [deals, setDeals] = useState<Deal[]>([]);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-
-    const headers = getAuthHeaders();
-    Promise.all([
-      fetch("/api/contacts?limit=1", { headers }).then((r) => r.json()).catch(() => ({})),
-      fetch("/api/companies?limit=1", { headers }).then((r) => r.json()).catch(() => ({})),
-      fetch("/api/deals?limit=5", { headers }).then((r) => r.json()).catch(() => ({})),
-      fetch("/api/tasks?status=pending&limit=1", { headers }).then((r) => r.json()).catch(() => ({})),
-    ]).then(([contacts, companies, dealsRes, tasks]) => {
-      setStats({
-        contacts: contacts.total ?? contacts.pagination?.total ?? 0,
-        companies: companies.total ?? companies.pagination?.total ?? 0,
-        deals: dealsRes.total ?? dealsRes.pagination?.total ?? 0,
-        tasks: tasks.total ?? tasks.pagination?.total ?? 0,
-      });
-      setDeals(Array.isArray(dealsRes) ? dealsRes : dealsRes.data ?? []);
-      setLoading(false);
-    });
-  }, [router]);
-
+export default function Page() {
   return (
-    <ErrorBoundary>
-      <AppLayout>
-        <div>
-          <div style={{ marginBottom: 24 }}>
-            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Dashboard</h1>
-            <p style={{ margin: "4px 0 0", color: "var(--text-muted)" }}>Welcome to FMCSpot CRM</p>
-          </div>
-
-          {loading ? (
-            <p style={{ color: "var(--text-muted)" }}>Loading…</p>
-          ) : (
-            <>
-              <div className="stats-grid" style={{ display: "flex", gap: 16, marginBottom: 24, flexWrap: "wrap" }}>
-                <StatsCard title="Contacts" value={stats.contacts.toLocaleString()} icon="👤" trend="+12%" />
-                <StatsCard title="Companies" value={stats.companies.toLocaleString()} icon="🏢" trend="+8%" />
-                <StatsCard title="Active Deals" value={stats.deals.toLocaleString()} icon="💰" />
-                <StatsCard title="Pending Tasks" value={stats.tasks.toLocaleString()} icon="📋" trend="-3%" />
-              </div>
-
-              <div className="card" style={{ maxWidth: 640 }}>
-                <h3 style={{ margin: "0 0 16px", fontSize: 18, fontWeight: 600 }}>Recent Deals</h3>
-                {deals.length === 0 ? (
-                  <p style={{ color: "var(--text-muted)" }}>No deals yet</p>
-                ) : (
-                  <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                    {deals.map((d) => (
-                      <li key={d.id} style={{ padding: "12px 0", borderBottom: "1px solid var(--border)" }}>
-                        <div style={{ fontWeight: 600 }}>{d.title}</div>
-                        <div style={{ fontSize: 13, color: "var(--text-muted)" }}>{d.stage?.name ?? "—"}</div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </AppLayout>
-    </ErrorBoundary>
+    <AppLayout>
+      <ErrorBoundary>
+        <DashboardPage />
+      </ErrorBoundary>
+    </AppLayout>
   );
 }
