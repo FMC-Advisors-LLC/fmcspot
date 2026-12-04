@@ -17,3 +17,8 @@ pgdata/
 # IDE
 .vscode/
 .idea/
+
+# Local ops scripts (contain secrets)
+start-all.sh
+deploy.sh
+docker-compose.prod.env

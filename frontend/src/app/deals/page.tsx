@@ -13,7 +13,6 @@ function DealsPage() {
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [selectedPipeline, setSelectedPipeline] = useState<string>("");
   const [dealsByStage, setDealsByStage] = useState<Record<string, Deal[]>>({});
-  const [stages, setStages] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { loadPipelines(); }, []);
@@ -63,7 +62,7 @@ function DealsPage() {
         ))}
       </div>
 
-      {loading ? <p>Loading...</p> : selected && stages.length > 0 ? (
+      {loading ? <p>Loading...</p> : selected && selected.stages.length > 0 ? (
         <div className="kanban-board">
           {selected.stages.map((stage) => (
             <div key={stage.id} className="kanban-column">

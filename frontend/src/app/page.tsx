@@ -1,128 +1,103 @@
 "use client";
 
+/**
+ * FMCSpot CRM — Entry page
+ * - Handles OAuth callback (?oauth=success&token=...) by storing the token
+ * - Authenticated users are sent to /dashboard
+ * - Everyone else sees the marketing landing page
+ */
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import AppLayout from "@/components/layout/AppLayout";
-import ErrorBoundary from "@/components/ui/ErrorBoundary";
-
-// Handle OAuth callback — extract token from URL and store in localStorage
-if (typeof window !== "undefined") {
-  const checkOAuth = () => {
-    const params = new URLSearchParams(window.location.search);
-    const oauthSuccess = params.get("oauth");
-    const token = params.get("token");
-    if (oauthSuccess === "success" && token) {
-      localStorage.setItem("token", token);
-      const url = new URL(window.location.href);
-      url.search = "";
-      window.history.replaceState({}, "", url.toString());
-    }
-  };
-  checkOAuth();
-}
-
-interface StatsCardProps {
-  title: string; value: string | number; icon: string; trend?: string; color: string;
-}
-
-function StatsCard({ title, value, icon, trend, color }: StatsCardProps) {
-  return (
-    <div className="card" style={{ flex: 1, minWidth: 200 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-        <span style={{ fontSize: 14, color: "var(--text-muted)" }}>{title}</span>
-        <span style={{ fontSize: 24 }}>{icon}</span>
-      </div>
-      <div style={{ fontSize: 32, fontWeight: 700 }}>{value}</div>
-      {trend && (
-        <span style={{ fontSize: 12, color: trend.startsWith("+") ? "#10b981" : "#ef4444", marginTop: 4, display: "block" }}>
-          {trend} vs last month
-        </span>
-      )}
-    </div>
-  );
-}
-
-interface Deal { id: string; title: string; amount?: number | bigint; stage: { name: string } }
-
-function RecentDeals() {
-  const [deals, setDeals] = useState<Deal[]>([]);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    fetch("/api/deals?page=1&limit=5", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()).then((data) => setDeals(data.data || [])).catch(() => {});
-  }, []);
-
-  return (
-    <div className="card" style={{ flex: 1, minWidth: 400 }}>
-      <h3 style={{ margin: "0 0 16px", fontSize: 18, fontWeight: 600 }}>Recent Deals</h3>
-      {deals.length === 0 ? (
-        <p style={{ color: "var(--text-muted)", textAlign: "center", padding: 24 }}>No deals yet. <Link href="/deals" style={{ color: "#ff4800" }}>Create your first deal</Link></p>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {deals.map((d) => (
-            <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
-              <Link href={`/deals/${d.id}`} style={{ color: "#ff4800", textDecoration: "none", fontWeight: 500 }}>{d.title}</Link>
-              <span style={{ color: "var(--text-muted)", fontSize: 13 }}>{d.stage?.name || "—"}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+import { useRouter } from "next/navigation";
 
 export default function Page() {
-  const [stats, setStats] = useState({ contacts: 0, companies: 0, deals: 0, tasks: 0 });
-  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    Promise.all([
-      fetch("/api/contacts?page=1&limit=1", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()),
-      fetch("/api/companies?page=1&limit=1", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()),
-      fetch("/api/deals?page=1&limit=1", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()),
-      fetch("/api/tasks?page=1&limit=1", { headers: { "Authorization": `Bearer ${token}` } }).then((r) => r.json()),
-    ]).then(([c, co, d, t]: any[]) => {
-      setStats({
-        contacts: c.pagination?.total || 0, companies: co.pagination?.total || 0,
-        deals: d.pagination?.total || 0, tasks: t.pagination?.total || 0,
-      });
-    }).catch(() => {}).finally(() => setLoading(false));
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    const oauth = params.get("oauth");
+    const token = params.get("token");
 
-  if (loading) {
+    // 1. OAuth callback — persist the token, then go to the dashboard
+    if (oauth === "success" && token) {
+      localStorage.setItem("token", token);
+      window.history.replaceState({}, "", "/");
+      router.replace("/dashboard");
+      return;
+    }
+
+    // 2. Already signed in — skip the landing page
+    if (localStorage.getItem("token")) {
+      router.replace("/dashboard");
+      return;
+    }
+
+    // 3. Anonymous visitor — show the landing page
+    setChecking(false);
+  }, [router]);
+
+  if (checking) {
     return (
-      <AppLayout>
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "60vh" }}>
-          <p>Loading...</p>
-        </div>
-      </AppLayout>
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0f172a" }}>
+        <p style={{ color: "#94a3b8", fontFamily: "system-ui, sans-serif" }}>Signing you in…</p>
+      </div>
     );
   }
 
   return (
-    <ErrorBoundary>
-      <AppLayout>
+    <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)", display: "flex", flexDirection: "column" }}>
+      {/* Navbar */}
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+        <span style={{ color: "#ff4800", fontWeight: 700, fontSize: 24 }}>FMCSpot</span>
+        <div style={{ display: "flex", gap: 16 }}>
+          <Link href="/login" style={{ color: "#e2e8f0", textDecoration: "none", padding: "8px 16px", borderRadius: 8, border: "1px solid #334155" }}>Sign In</Link>
+          <Link href="/register" style={{ background: "#ff4800", color: "#fff", textDecoration: "none", padding: "8px 24px", borderRadius: 8, fontWeight: 600 }}>Get Started Free</Link>
+        </div>
+      </div>
+
+      {/* Hero */}
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", maxWidth: 1200, margin: "0 auto", padding: "40px 24px", width: "100%", textAlign: "center" }}>
         <div>
-          <div style={{ marginBottom: 24 }}>
-            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Dashboard</h1>
-            <p style={{ margin: "4px 0 0", color: "var(--text-muted)" }}>Welcome to FMCSpot CRM</p>
-          </div>
-
-          <div className="stats-grid" style={{ display: "flex", gap: 16, marginBottom: 24, flexWrap: "wrap" }}>
-            <StatsCard title="Contacts" value={stats.contacts.toLocaleString()} icon="👤" trend="+12%" color="#ff4800" />
-            <StatsCard title="Companies" value={stats.companies.toLocaleString()} icon="🏢" trend="+8%" color="#3b82f6" />
-            <StatsCard title="Active Deals" value={stats.deals.toLocaleString()} icon="💰" color="#10b981" />
-            <StatsCard title="Pending Tasks" value={stats.tasks.toLocaleString()} icon="📋" trend="-3%" color="#8b5cf6" />
-          </div>
-
-          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-            <RecentDeals />
+          <h1 style={{ color: "#fff", fontSize: "clamp(36px, 5vw, 64px)", fontWeight: 800, lineHeight: 1.1, marginBottom: 24 }}>
+            Your CRM,<br />Built for Growth
+          </h1>
+          <p style={{ color: "#94a3b8", fontSize: "clamp(16px, 2vw, 20px)", maxWidth: 600, margin: "0 auto 40px", lineHeight: 1.6 }}>
+            Track contacts, manage deals, and close more business — all in one powerful, open-source platform. No vendor lock-in.
+          </p>
+          <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+            <Link href="/register" style={{ background: "#ff4800", color: "#fff", textDecoration: "none", padding: "14px 40px", borderRadius: 10, fontWeight: 700, fontSize: 16 }}>Start Free — No Credit Card</Link>
+            <Link href="/login" style={{ color: "#e2e8f0", textDecoration: "none", padding: "14px 40px", borderRadius: 10, border: "1px solid #334155", fontWeight: 600, fontSize: 16 }}>Sign In</Link>
           </div>
         </div>
-      </AppLayout>
-    </ErrorBoundary>
+      </div>
+
+      {/* Features */}
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "80px 24px 100px", width: "100%" }}>
+        <h2 style={{ color: "#fff", fontSize: 36, fontWeight: 700, textAlign: "center", marginBottom: 60 }}>Everything you need to grow</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 24 }}>
+          {[
+            { icon: "👤", title: "Contact Management", desc: "Organize every relationship with rich profiles and activity history." },
+            { icon: "💰", title: "Deal Pipelines", desc: "Visual deal tracking with drag-and-drop stages and forecasting." },
+            { icon: "🏢", title: "Company Profiles", desc: "Link contacts to organizations with full company intelligence." },
+            { icon: "📋", title: "Task Automation", desc: "Never miss a follow-up with smart reminders and scheduling." },
+            { icon: "📧", title: "Email Integration", desc: "Log emails, track opens, and manage sequences in one place." },
+            { icon: "🔒", title: "Open Source", desc: "Self-host it, customize it, own it. No vendor lock-in ever." },
+          ].map((f) => (
+            <div key={f.title} style={{ background: "#1e293b", borderRadius: 16, padding: 32, border: "1px solid #334155" }}>
+              <div style={{ fontSize: 40, marginBottom: 16 }}>{f.icon}</div>
+              <h3 style={{ color: "#fff", fontSize: 20, fontWeight: 600, marginBottom: 8 }}>{f.title}</h3>
+              <p style={{ color: "#94a3b8", lineHeight: 1.5 }}>{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div style={{ borderTop: "1px solid #1e293b", padding: "32px 24px", textAlign: "center" }}>
+        <span style={{ color: "#64748b", fontSize: 14 }}>© 2026 FMCSpot. Open-source CRM for modern teams.</span>
+      </div>
+    </div>
   );
 }

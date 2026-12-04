@@ -1,50 +1,63 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
-export default function VerifyEmailPage() {
+function VerifyEmailContent() {
   const searchParams = useSearchParams();
-  const token = searchParams.get("token") || "";
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    if (!token) { setStatus("error"); return; }
+    const token = searchParams.get("token");
+    if (!token) {
+      setStatus("error");
+      setMessage("Invalid or missing verification token.");
+      return;
+    }
 
-    fetch(`/api/auth/verify-email/${token}`)
+    fetch("/api/auth/verify-email/" + token, { method: "GET" })
       .then((res) => res.json())
-      .then(() => setStatus("success"))
-      .catch(() => setStatus("error"));
-  }, [token]);
+      .then((data) => {
+        if (data.success) {
+          setStatus("success");
+          setMessage("Email verified! You can now sign in.");
+        } else {
+          setStatus("error");
+          setMessage(data.message || "Verification failed.");
+        }
+      })
+      .catch(() => {
+        setStatus("error");
+        setMessage("Failed to verify email. Please try again.");
+      });
+  }, [searchParams]);
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f9fafb" }}>
-      <div className="modal-content" style={{ maxWidth: 420, textAlign: "center" }}>
-        <h1 style={{ margin: "0 0 8px", fontSize: 28, fontWeight: 700, color: "#ff4800" }}>FMCSpot</h1>
-
-        {status === "loading" && (
-          <p style={{ color: "var(--text-muted)" }}>Verifying your email...</p>
-        )}
-
-        {status === "success" && (
-          <>
-            <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "16px", marginBottom: 24, color: "#166534", fontSize: 14 }}>
-              ✅ Email verified successfully! You can now sign in.
-            </div>
-            <Link href="/login" className="btn-primary" style={{ display: "inline-block", textDecoration: "none" }}>Sign in</Link>
-          </>
-        )}
-
-        {status === "error" && (
-          <>
-            <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "16px", marginBottom: 24, color: "#dc2626", fontSize: 14 }}>
-              Invalid or expired verification link. Please request a new one.
-            </div>
-            <Link href="/login" style={{ color: "#ff4800", fontWeight: 500 }}>Back to login</Link>
-          </>
-        )}
-      </div>
+    <div style={{ maxWidth: 480, margin: "10vh auto", textAlign: "center" }}>
+      <h1>Verify Your Email</h1>
+      {status === "loading" && <p>Verifying your email...</p>}
+      {status === "success" && (
+        <>
+          <p style={{ color: "#2e7d32", fontWeight: 500 }}>{message}</p>
+          <Link href="/login" style={{ color: "#ff4800" }}>Go to Sign In</Link>
+        </>
+      )}
+      {status === "error" && (
+        <>
+          <p style={{ color: "#c62828", fontWeight: 500 }}>{message}</p>
+          <Link href="/register" style={{ color: "#ff4800" }}>Try Again</Link>
+        </>
+      )}
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <VerifyEmailContent />
+    </Suspense>
   );
 }
