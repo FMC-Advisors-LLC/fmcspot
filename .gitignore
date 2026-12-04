@@ -31,3 +31,6 @@ frontend/tsconfig.tsbuildinfo
 
 # Real secrets (keep the .example)
 ops/env.production
+
+# Local backups
+backups/

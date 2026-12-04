@@ -74,8 +74,38 @@ npm run db:seed     # idempotent: default pipeline + 6 stages
 npm run db:studio   # browse the data
 ```
 
+## Backups
+
+A LaunchAgent (`com.fmcspot.backup`) runs `ops/backup.sh` **nightly at 03:00**.
+It dumps the database, archives uploaded files, and then **verifies the dump by
+restoring it into a scratch database** — a dump that cannot be restored is
+deleted and the run exits non-zero, so a broken backup is loud rather than silent.
+
+Backups land in `~/FMCSpot/backups/` and are kept for 30 days.
+
+```bash
+# Run one now
+ops/backup.sh
+
+# Restore the most recent backup (asks for confirmation)
+ops/restore.sh
+
+# Restore a specific dump, no prompt
+FORCE=1 ops/restore.sh backups/db-20261204-152940.sql.gz
+
+# Check the last run
+tail -20 /tmp/fmcspot-backup.log
+```
+
+`restore.sh` always snapshots the current database to `pre-restore-*.sql.gz`
+before overwriting it, so a mistaken restore is itself recoverable.
+
+**Verified:** a company was created, backed up, deleted, and then recovered by
+running `restore.sh` — the record came back and the backend returned to healthy.
+
 ## Known gaps
 
-- **No backups.** Tracked in issue #21 — a nightly `pg_dump` is not yet in place.
+- **Backups are local only.** They live on the same disk as the database, so a
+  disk failure loses both. Off-site copies are tracked in issue #21.
 - **No uptime monitoring.** Tracked in issue #23.
 - **Tailnet-only.** No public URL yet; tracked in issue #24.

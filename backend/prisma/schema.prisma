@@ -247,8 +247,9 @@ model Note {
 
 model File {
   id          String   @id @default(uuid())
-  name        String
-  path        String
+  name        String   // original filename, as supplied by the client
+  storedName  String   @unique // generated server-side; the name on disk
+  path        String   // absolute path on disk
   mimeType    String
   size        BigInt
   contactId   String?
@@ -257,10 +258,12 @@ model File {
   deal        Deal?    @relation(fields: [dealId], references: [id])
   companyId   String?
   company     Company? @relation(fields: [companyId], references: [id])
-  uploadedBy  String
+  uploadedBy  String?
   createdAt   DateTime @default(now())
 
   @@index([contactId])
+  @@index([dealId])
+  @@index([companyId])
 }
 
 // ─── Email & Conversations (HubSpot Email/Chat) ─────────
@@ -337,21 +340,3 @@ model DashboardWidget {
   @@index([dashboardId])
 }
 
-// ─── File Attachments ───────────────────────────────────
-
-model Attachment {
-  id          String   @id @default(uuid())
-  filename    String   // original name as supplied by the client
-  storedName  String   @unique // name on disk, generated server-side
-  mimeType    String
-  size        Int
-  uploadedBy  String?
-  contactId   String?
-  companyId   String?
-  dealId      String?
-  createdAt   DateTime @default(now())
-
-  @@index([contactId])
-  @@index([companyId])
-  @@index([dealId])
-}

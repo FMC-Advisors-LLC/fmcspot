@@ -80,12 +80,13 @@ export async function registerFilesRoutes(app: FastifyInstance) {
       return v ? String(v) : null;
     };
 
-    const attachment = await app.prisma.attachment.create({
+    const file = await app.prisma.file.create({
       data: {
-        filename: originalName,
+        name: originalName,
         storedName,
+        path: destination,
         mimeType: data.mimetype || "application/octet-stream",
-        size,
+        size: BigInt(size),
         uploadedBy: (request.user as any)?.id ?? null,
         contactId: fieldValue("contactId"),
         companyId: fieldValue("companyId"),
@@ -93,7 +94,8 @@ export async function registerFilesRoutes(app: FastifyInstance) {
       },
     });
 
-    return reply.code(201).send(attachment);
+    // BigInt is not JSON-serialisable, so send size as a number.
+    return reply.code(201).send({ ...file, size: Number(file.size) });
   });
 
   // ─── List ──────────────────────────────────────────────
@@ -104,24 +106,24 @@ export async function registerFilesRoutes(app: FastifyInstance) {
     if (companyId) where.companyId = companyId;
     if (dealId) where.dealId = dealId;
 
-    const files = await app.prisma.attachment.findMany({
+    const files = await app.prisma.file.findMany({
       where,
       orderBy: { createdAt: "desc" },
     });
-    return reply.send(files);
+    return reply.send(files.map((f: any) => ({ ...f, size: Number(f.size) })));
   });
 
   // ─── Download ──────────────────────────────────────────
   app.get("/api/files/:id", async (request: any, reply: any) => {
     const { id } = request.params as { id: string };
-    const attachment = await app.prisma.attachment.findUnique({ where: { id } });
-    if (!attachment) {
+    const file = await app.prisma.file.findUnique({ where: { id } });
+    if (!file) {
       return reply.code(404).send({ error: "File not found" });
     }
 
     // storedName is generated server-side, but re-resolve and confirm the
     // result stays inside the storage directory before opening it.
-    const filePath = path.resolve(dir, attachment.storedName);
+    const filePath = path.resolve(dir, file.storedName);
     if (!filePath.startsWith(path.resolve(dir) + path.sep)) {
       return reply.code(400).send({ error: "Invalid file path" });
     }
@@ -133,9 +135,9 @@ export async function registerFilesRoutes(app: FastifyInstance) {
     }
 
     reply
-      .header("Content-Type", attachment.mimeType)
-      .header("Content-Length", String(attachment.size))
-      .header("Content-Disposition", contentDisposition(attachment.filename));
+      .header("Content-Type", file.mimeType)
+      .header("Content-Length", String(file.size))
+      .header("Content-Disposition", contentDisposition(file.name));
 
     return reply.send(createReadStream(filePath));
   });
@@ -143,16 +145,16 @@ export async function registerFilesRoutes(app: FastifyInstance) {
   // ─── Delete ────────────────────────────────────────────
   app.delete("/api/files/:id", async (request: any, reply: any) => {
     const { id } = request.params as { id: string };
-    const attachment = await app.prisma.attachment.findUnique({ where: { id } });
-    if (!attachment) {
+    const file = await app.prisma.file.findUnique({ where: { id } });
+    if (!file) {
       return reply.code(404).send({ error: "File not found" });
     }
 
-    const filePath = path.resolve(dir, attachment.storedName);
+    const filePath = path.resolve(dir, file.storedName);
     if (filePath.startsWith(path.resolve(dir) + path.sep)) {
       await unlink(filePath).catch(() => {});
     }
-    await app.prisma.attachment.delete({ where: { id } });
+    await app.prisma.file.delete({ where: { id } });
 
     return reply.send({ message: "File deleted" });
   });
