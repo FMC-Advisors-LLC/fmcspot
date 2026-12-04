@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.fmcspot.frontend</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-lc</string>
+    <string>source /Users/fmcadvisorsmini1/FMCSpot/ops/env.production &amp;&amp; cd /Users/fmcadvisorsmini1/FMCSpot/frontend &amp;&amp; PORT=$FRONTEND_PORT exec npx next start</string>
+  </array>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/frontend-prod.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/frontend-prod.err</string>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/fmcadvisorsmini1/FMCSpot/frontend</string>
+</dict>
+</plist>

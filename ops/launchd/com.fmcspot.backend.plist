@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.fmcspot.backend</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-lc</string>
+    <string>source /Users/fmcadvisorsmini1/FMCSpot/ops/env.production &amp;&amp; cd /Users/fmcadvisorsmini1/FMCSpot/backend &amp;&amp; exec npx tsx src/server.ts</string>
+  </array>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <!-- Restart the backend whenever it exits, for any reason. -->
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/backend.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/backend.err</string>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/fmcadvisorsmini1/FMCSpot/backend</string>
+</dict>
+</plist>

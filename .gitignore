@@ -28,3 +28,6 @@ backend/storage/
 
 # Build artifacts
 frontend/tsconfig.tsbuildinfo
+
+# Real secrets (keep the .example)
+ops/env.production
