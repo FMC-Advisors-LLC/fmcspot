@@ -1,6 +1,7 @@
-FROM node:20.19-alpine
+FROM node:20-alpine AS base
 
-RUN apk add --no-cache curl postgresql-client
+# Install libssl1.1 compatibility layer for Prisma's native engine
+RUN apk add --no-cache curl postgresql-client openssl1.1-compat
 
 WORKDIR /app
 
@@ -11,10 +12,8 @@ COPY prisma ./prisma
 COPY src ./src
 COPY tsconfig.json ./
 
-# Generate Prisma client with Node.js engine (no native libssl dependency)
-ENV PRISMA_ENGINE_TYPE=node
-RUN npx prisma generate && \
-    rm -rf node_modules/.prisma/client/libquery_engine-linux* node_modules/.prisma/client/libquery_engine-darwin* node_modules/.prisma/client/libquery_engine-windows*
+# Generate Prisma client (uses libssl.so.1.1)
+RUN npx prisma generate
 
 EXPOSE 3000
 
