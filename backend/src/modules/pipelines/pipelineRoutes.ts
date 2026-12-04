@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { pick, FIELDS } from "../../lib/fields.js";
 
 export async function registerPipelinesRoutes(app: FastifyInstance) {
   // GET /api/pipelines
@@ -49,7 +50,7 @@ export async function registerPipelinesRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string };
     const body = request.body as Partial<{ name: string; description: string; isActive: boolean }>;
 
-    const pipeline = await app.prisma.pipeline.update({ where: { id }, data: body });
+    const pipeline = await app.prisma.pipeline.update({ where: { id }, data: pick(body, FIELDS.pipeline) });
     return reply.send(pipeline);
   });
 
@@ -117,7 +118,7 @@ export async function registerPipelinesRoutes(app: FastifyInstance) {
     const stage = await app.prisma.stage.findFirst({ where: { id, pipelineId } });
     if (!stage) return reply.code(404).send({ error: "Stage not found" });
 
-    const updated = await app.prisma.stage.update({ where: { id }, data: body });
+    const updated = await app.prisma.stage.update({ where: { id }, data: pick(body, FIELDS.stage) });
     return reply.send(updated);
   });
 

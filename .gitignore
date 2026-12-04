@@ -22,3 +22,9 @@ pgdata/
 start-all.sh
 deploy.sh
 docker-compose.prod.env
+
+# Uploaded file attachments (runtime data, never commit)
+backend/storage/
+
+# Build artifacts
+frontend/tsconfig.tsbuildinfo

@@ -15,6 +15,8 @@ import { registerPipelinesRoutes } from "./modules/pipelines/pipelineRoutes.js";
 import { registerTasksRoutes } from "./modules/tasks/taskRoutes.js";
 import { registerNotesRoutes } from "./modules/notes/notesRoutes.js";
 import { registerAuthRoutes } from "./modules/auth/authRoutes.js";
+import { registerFilesRoutes } from "./modules/files/filesRoutes.js";
+import multipart from "@fastify/multipart";
 
 // Prisma client
 import { prisma } from "./lib/prisma.js";
@@ -67,6 +69,12 @@ async function registerPlugins() {
 
   await app.register(swaggerUi, { routePrefix: "/docs" });
 
+  // Multipart uploads for file attachments. The limit here is a hard cap on the
+  // request body; the route also enforces a per-file limit.
+  await app.register(multipart, {
+    limits: { fileSize: 25 * 1024 * 1024, files: 1 },
+  });
+
   // OAuth is handled directly in authRoutes.ts (manual flow, no plugin)
 }
 
@@ -104,6 +112,7 @@ async function registerRoutes() {
   await registerPipelinesRoutes(app);
   await registerTasksRoutes(app);
   await registerNotesRoutes(app);
+  await registerFilesRoutes(app);
 
   app.get("/health", async () => ({ status: "ok", timestamp: new Date().toISOString() }));
 }

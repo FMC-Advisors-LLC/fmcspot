@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { pick, FIELDS } from "../../lib/fields.js";
 
 export async function registerDealsRoutes(app: FastifyInstance) {
   // GET /api/deals
@@ -67,7 +68,7 @@ export async function registerDealsRoutes(app: FastifyInstance) {
   // PUT /api/deals/:id — full update
   app.put("/api/deals/:id", async (request: any, reply: any) => {
     const { id } = request.params as { id: string };
-    const body = request.body as Partial<{ title: string; description: string; amount: number; stageId: string; pipelineId: string; contactId: string; companyId: string; expectedCloseDate: string; properties: Record<string, any> }>;
+    const body = request.body as Partial<{ title: string; description: string; amount: number; stageId: string; pipelineId: string; contactId: string; companyId: string; properties: Record<string, any> }>;
 
     const deal = await app.prisma.deal.findUnique({ where: { id } });
     if (!deal) return reply.code(404).send({ error: "Deal not found" });
@@ -84,10 +85,17 @@ export async function registerDealsRoutes(app: FastifyInstance) {
       if (!stage) return reply.code(404).send({ error: "Stage not found" });
     }
 
-    // Prepare update data — convert amount to Decimal if provided
-    const updateData: any = { ...body };
+    // Whitelist fields so unknown keys can never reach Prisma
+    const updateData: any = pick(body, FIELDS.deal);
     if (updateData.amount !== undefined && updateData.amount !== null) {
       updateData.amount = String(updateData.amount);
+    }
+    if (updateData.closedAt !== undefined && updateData.closedAt !== null) {
+      updateData.closedAt = new Date(updateData.closedAt);
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return reply.code(400).send({ error: "No updatable fields provided" });
     }
 
     const updated = await app.prisma.deal.update({ where: { id }, data: updateData, include: { stage: true, pipeline: true } });
@@ -117,7 +125,11 @@ export async function registerDealsRoutes(app: FastifyInstance) {
       await app.prisma.activity.create({ data: { type: "deal_stage_changed", subject: `Stage changed`, dealId: id } });
     }
 
-    const updated = await app.prisma.deal.update({ where: { id }, data: body, include: { stage: true, pipeline: true } });
+    const updated = await app.prisma.deal.update({
+      where: { id },
+      data: pick(body, FIELDS.deal),
+      include: { stage: true, pipeline: true },
+    });
     return reply.send(updated);
   });
 

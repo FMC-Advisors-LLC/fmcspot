@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { pick, FIELDS } from "../../lib/fields.js";
 
 export async function registerContactsRoutes(app: FastifyInstance) {
   // GET /api/contacts — list with pagination, search, filter
@@ -111,7 +112,7 @@ export async function registerContactsRoutes(app: FastifyInstance) {
       if (dup) return reply.code(409).send({ error: "Email already in use" });
     }
 
-    const contact = await app.prisma.contact.update({ where: { id }, data: body });
+    const contact = await app.prisma.contact.update({ where: { id }, data: pick(body, FIELDS.contact) });
     return reply.send(contact);
   });
 
@@ -133,7 +134,7 @@ export async function registerContactsRoutes(app: FastifyInstance) {
     const contact = await app.prisma.contact.findUnique({ where: { id } });
     if (!contact) return reply.code(404).send({ error: "Contact not found" });
 
-    const updated = await app.prisma.contact.update({ where: { id }, data: { properties: { ...contact.properties, ...body } } });
+    const updated = await app.prisma.contact.update({ where: { id }, data: { properties: { ...(existing.properties as any), ...pick(body, FIELDS.contact).properties } } });
     return reply.send(updated);
   });
 

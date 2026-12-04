@@ -336,3 +336,22 @@ model DashboardWidget {
 
   @@index([dashboardId])
 }
+
+// ─── File Attachments ───────────────────────────────────
+
+model Attachment {
+  id          String   @id @default(uuid())
+  filename    String   // original name as supplied by the client
+  storedName  String   @unique // name on disk, generated server-side
+  mimeType    String
+  size        Int
+  uploadedBy  String?
+  contactId   String?
+  companyId   String?
+  dealId      String?
+  createdAt   DateTime @default(now())
+
+  @@index([contactId])
+  @@index([companyId])
+  @@index([dealId])
+}

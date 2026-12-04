@@ -14,6 +14,8 @@ function DealsPage() {
   const [selectedPipeline, setSelectedPipeline] = useState<string>("");
   const [dealsByStage, setDealsByStage] = useState<Record<string, Deal[]>>({});
   const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => { loadPipelines(); }, []);
 
@@ -44,12 +46,39 @@ function DealsPage() {
 
   const selected = pipelines.find((p) => p.id === selectedPipeline);
 
+  const handleCreate = async (form: any) => {
+    setError("");
+    const res = await fetch("/api/deals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      body: JSON.stringify(form),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setError(body.error || "Could not create the deal");
+      return;
+    }
+    setShowModal(false);
+    // Re-fetch the board so the new deal appears in its column.
+    setSelectedPipeline((p) => p);
+    const r = await fetch(`/api/deals?pipelineId=${form.pipelineId}`, { headers: getAuthHeaders() });
+    const data = await r.json();
+    const grouped: Record<string, Deal[]> = {};
+    (data.data || []).forEach((deal: Deal) => {
+      if (!grouped[deal.stage.name]) grouped[deal.stage.name] = [];
+      grouped[deal.stage.name].push(deal);
+    });
+    setDealsByStage(grouped);
+  };
+
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
         <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Deals</h1>
-        <button className="btn-primary" onClick={() => alert("Coming soon — deal creation form")}>+ New Deal</button>
+        <button className="btn-primary" onClick={() => setShowModal(true)} disabled={!selected}>+ New Deal</button>
       </div>
+
+      {error && <p style={{ color: "#ef4444", marginBottom: 12 }}>{error}</p>}
 
       {/* Pipeline selector */}
       <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
@@ -95,6 +124,14 @@ function DealsPage() {
       ) : (
         <p style={{ color: "var(--text-muted)" }}>No pipelines yet. Create your first pipeline!</p>
       )}
+
+      {showModal && selected && (
+        <DealModal
+          pipeline={selected}
+          onClose={() => setShowModal(false)}
+          onSave={handleCreate}
+        />
+      )}
     </div>
   );
 }
@@ -104,5 +141,46 @@ export default function Page() {
     <ErrorBoundary>
       <AppLayout><DealsPage /></AppLayout>
     </ErrorBoundary>
+  );
+}
+
+function DealModal({ pipeline, onClose, onSave }: { pipeline: Pipeline; onClose: () => void; onSave: (data: any) => void }) {
+  const [form, setForm] = useState({
+    title: "",
+    amount: "",
+    stageId: pipeline.stages[0]?.id || "",
+    pipelineId: pipeline.id,
+  });
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <h2 style={{ margin: "0 0 24px", fontSize: 20, fontWeight: 600 }}>New Deal</h2>
+        <form onSubmit={(e) => { e.preventDefault(); onSave({ ...form, amount: form.amount === "" ? null : Number(form.amount) }); }}>
+          <div style={{ marginBottom: 16, textAlign: "left" }}>
+            <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Title *</label>
+            <input required className="input-field" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
+            <div style={{ textAlign: "left" }}>
+              <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Amount</label>
+              <input type="number" min="0" step="0.01" className="input-field" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            </div>
+            <div style={{ textAlign: "left" }}>
+              <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Stage</label>
+              <select className="input-field" value={form.stageId} onChange={(e) => setForm({ ...form, stageId: e.target.value })}>
+                {pipeline.stages.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
+            <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+            <button type="submit" className="btn-primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

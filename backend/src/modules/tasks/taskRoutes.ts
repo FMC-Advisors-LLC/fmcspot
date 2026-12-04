@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { pick, FIELDS } from "../../lib/fields.js";
 
 export async function registerTasksRoutes(app: FastifyInstance) {
   // GET /api/tasks
@@ -83,7 +84,7 @@ export async function registerTasksRoutes(app: FastifyInstance) {
       if (!user) return reply.code(404).send({ error: "Assignee not found" });
     }
 
-    const updateData: any = { ...body };
+    const updateData: any = pick(body, FIELDS.task);
     if (updateData.dueDate !== undefined && updateData.dueDate !== null) {
       updateData.dueDate = new Date(updateData.dueDate);
     }

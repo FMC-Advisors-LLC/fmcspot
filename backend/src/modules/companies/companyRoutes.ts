@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { pick, FIELDS } from "../../lib/fields.js";
 
 export async function registerCompaniesRoutes(app: FastifyInstance) {
   // GET /api/companies
@@ -39,7 +40,7 @@ export async function registerCompaniesRoutes(app: FastifyInstance) {
 
     if (!body.name) return reply.code(400).send({ error: "Name is required" });
 
-    const company = await app.prisma.company.create({ data: body });
+    const company = await app.prisma.company.create({ data: pick(body, FIELDS.company) });
     await app.prisma.activity.create({ data: { type: "company_created", subject: `Company created: ${body.name}` } });
     return reply.code(201).send(company);
   });
@@ -58,7 +59,7 @@ export async function registerCompaniesRoutes(app: FastifyInstance) {
       if (dup) return reply.code(409).send({ error: "Domain already in use" });
     }
 
-    const company = await app.prisma.company.update({ where: { id }, data: body });
+    const company = await app.prisma.company.update({ where: { id }, data: pick(body, FIELDS.company) });
     return reply.send(company);
   });
 

@@ -13,8 +13,6 @@ const navSections = [
   ]},
   { label: "Tools", items: [
     { label: "Notes", href: "/notes", icon: "📝" },
-    { label: "Emails", href: "/emails", icon: "📧" },
-    { label: "Conversations", href: "/conversations", icon: "💬" },
   ]},
 ];
 

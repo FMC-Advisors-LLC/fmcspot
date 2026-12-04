@@ -148,6 +148,25 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     return reply.send(user);
   });
 
+  // PUT /api/auth/me — update the signed-in user's own profile
+  app.put("/api/auth/me", async (request: any, reply: any) => {
+    const body = request.body as { name?: string; avatarUrl?: string };
+    const data: Record<string, any> = {};
+    if (typeof body?.name === "string" && body.name.trim()) data.name = body.name.trim();
+    if (typeof body?.avatarUrl === "string") data.avatarUrl = body.avatarUrl || null;
+
+    if (Object.keys(data).length === 0) {
+      return reply.code(400).send({ error: "No updatable fields provided" });
+    }
+
+    const user = await app.prisma.user.update({
+      where: { id: request.user.sub },
+      data,
+      select: { id: true, email: true, name: true, role: true, avatarUrl: true, isEmailVerified: true, createdAt: true },
+    });
+    return reply.send(user);
+  });
+
   // GET /api/auth/verification-status — check if an email is verified (public endpoint)
   app.get("/api/auth/verification-status", async (request: any, reply: any) => {
     const { email } = request.query as { email: string };
@@ -167,7 +186,9 @@ export async function registerAuthRoutes(app: FastifyInstance) {
 
     if (!resetToken) return reply.code(401).send({ error: "Invalid or expired verification link" });
 
-    await app.prisma.user.update({ where: { id: resetToken.userId }, data: { isEmailVerified: true, emailVerificationToken: null } });
+    // Verification tokens live in PasswordResetToken (type: "email_verification"),
+    // so clearing a column on User is neither needed nor possible.
+    await app.prisma.user.update({ where: { id: resetToken.userId }, data: { isEmailVerified: true } });
     await app.prisma.passwordResetToken.delete({ where: { id: resetToken.id } });
 
     return reply.code(200).send({ message: "Email verified successfully! You can now sign in." });
