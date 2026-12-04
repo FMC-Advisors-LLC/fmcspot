@@ -1,18 +1,48 @@
 # Deployment
 
-FMCSpot runs on a single Mac Mini (`fmcs-mini`). This document covers how the
-services start, how to recover them, and how to deploy a change.
+FMCSpot runs on a single Mac Mini (`fmcs-mini`). This document covers the
+topology, how the services start, and how to deploy a change.
 
-## Services
+## Topology
 
-| Service | Port | Managed by |
+```
+browser (tailnet only)
+   │  https://fmcs-mac-mini.tail5a2e6b.ts.net
+   ▼
+tailscale serve  ──►  127.0.0.1:8081   Next.js (frontend)
+                            │
+                            │  Next.js rewrite: /api/* → 127.0.0.1:8500
+                            ▼
+                       127.0.0.1:8500   Fastify (backend)
+                            │
+                            ▼
+                       127.0.0.1:5433   Postgres 16 (Docker)
+```
+
+**Both app services bind to `127.0.0.1` only.** Tailscale is the sole ingress,
+so nothing is exposed to the LAN. The browser only ever talks to one origin: the
+frontend proxies `/api/*` to the backend via a Next.js rewrite, which is why
+there is no API hostname in the frontend code.
+
+| Service | Binds | Managed by |
 |---|---|---|
-| Postgres 16 (Docker) | 5433 | `docker compose` |
-| Backend (Fastify) | 8500 | `com.fmcspot.backend` LaunchAgent |
-| Frontend (Next.js) | 8081 | `com.fmcspot.frontend` LaunchAgent |
-| HTTPS | 443 | `tailscale serve` |
+| Postgres 16 (Docker) | 127.0.0.1:5433 | `docker compose` |
+| Backend (Fastify) | 127.0.0.1:8500 | `com.fmcspot.backend` LaunchAgent |
+| Frontend (Next.js) | 127.0.0.1:8081 | `com.fmcspot.frontend` LaunchAgent |
+| HTTPS | tailnet | `tailscale serve` |
 
-The app is reachable at `https://fmcs-mac-mini.tail5a2e6b.ts.net` (tailnet only).
+The app is reachable at `https://fmcs-mac-mini.tail5a2e6b.ts.net` — **tailnet
+only**, not on the public internet.
+
+### Changing the hostname
+
+The FQDN appears in exactly two places, both configuration:
+
+1. `ops/env.production` → `APP_URL` and `ALLOWED_ORIGINS`
+2. The Tailscale serve mapping (`tailscale serve --bg http://localhost:8081`)
+
+No application code contains the hostname. After changing `APP_URL`, update the
+GitHub OAuth app's callback URL to `${APP_URL}/api/auth/github/callback`.
 
 ## Auto-start
 
@@ -49,13 +79,24 @@ chmod 600 ops/env.production
 ## Deploying a change
 
 ```bash
-# 1. Backend — the agent restarts it automatically on file change? No: restart it.
+# 1. Backend — restart the agent
 launchctl kickstart -k gui/$(id -u)/com.fmcspot.backend
 
 # 2. Frontend — rebuild, then restart
 cd frontend && npx next build
 launchctl kickstart -k gui/$(id -u)/com.fmcspot.frontend
 ```
+
+> **After editing a plist, `kickstart` is not enough.** launchd caches the job
+> definition, so a changed `ProgramArguments` is ignored until you reload:
+>
+> ```bash
+> launchctl unload ~/Library/LaunchAgents/com.fmcspot.frontend.plist
+> launchctl load   ~/Library/LaunchAgents/com.fmcspot.frontend.plist
+> ```
+>
+> This is easy to miss — the service keeps running with the old settings and
+> looks fine.
 
 ## Health checks
 

@@ -23,7 +23,20 @@ import { prisma } from "./lib/prisma.js";
 
 const app = Fastify({ logger: process.env.NODE_ENV === "development" });
 const httpServer = createServer(app.server);
-const io = new IoServer(httpServer, { cors: { origin: "*", methods: ["GET", "POST"] } });
+
+// Allowed browser origins. The frontend proxies /api, so in the normal
+// deployment the browser only ever talks to one origin — but the WebSocket and
+// any direct API call still need an explicit allow-list.
+const ALLOWED_ORIGINS = (
+  process.env.ALLOWED_ORIGINS?.split(",").map((o) => o.trim()).filter(Boolean) || [
+    "http://localhost:3001",
+    "http://localhost:8080",
+  ]
+);
+
+const io = new IoServer(httpServer, {
+  cors: { origin: ALLOWED_ORIGINS, methods: ["GET", "POST"] },
+});
 
 // Attach Prisma to Fastify instance
 app.decorate("prisma", prisma);
@@ -31,9 +44,9 @@ app.decorate("prisma", prisma);
 // ─── Security Plugins ──────────────────────────────────────
 
 async function registerPlugins() {
-  // CORS — strict origin policy (configure in production)
+  // CORS — explicit allow-list, never a wildcard.
   await app.register(cors, {
-    origin: process.env.ALLOWED_ORIGINS?.split(",") || ["http://localhost:3001", "http://localhost:8080"],
+    origin: ALLOWED_ORIGINS,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
@@ -131,7 +144,11 @@ const PORT = process.env.PORT || 3000;
 async function start() {
   await registerPlugins();
   await registerRoutes();
-  await app.listen({ port: Number(PORT), host: "0.0.0.0" });
+  // Bind to localhost by default. Tailscale is the only ingress (it proxies to
+  // the frontend, which proxies /api here), so there is no reason to expose the
+  // API to the whole LAN. Set HOST=0.0.0.0 only if something off-host must
+  // reach it directly.
+  await app.listen({ port: Number(PORT), host: process.env.HOST || "127.0.0.1" });
   console.log(`FMCSpot API running on http://localhost:${PORT}`);
 }
 
