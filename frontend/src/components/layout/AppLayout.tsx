@@ -32,8 +32,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Main content */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+      {/* Main content — minWidth: 0 lets this column shrink so wide children
+          (like the kanban board) scroll inside themselves instead of stretching
+          the whole page. */}
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <TopBar />
         <main style={{ padding: 24, marginTop: 56 }} className="main-content">
           {children}

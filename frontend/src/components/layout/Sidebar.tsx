@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const navSections = [
   { label: "CRM", items: [
@@ -18,11 +18,6 @@ const navSections = [
 
 export default function Sidebar({ activePath }: { activePath?: string }) {
   const [collapsed, setCollapsed] = useState(false);
-  const router = useRouter();
-
-  const navigate = (href: string) => {
-    router.push(href);
-  };
 
   return (
     <aside style={{
@@ -47,17 +42,23 @@ export default function Sidebar({ activePath }: { activePath?: string }) {
             {section.items.map((item) => {
               const isActive = activePath === item.href || (item.href !== "/" && activePath?.startsWith(item.href));
               return (
-                <div key={item.href} onClick={() => navigate(item.href)} style={{
-                  display: "flex", alignItems: "center", gap: 12, padding: collapsed ? "10px 0" : "8px 20px",
-                  justifyContent: collapsed ? "center" : "flex-start",
-                  color: isActive ? "#ff4800" : "#ccc", background: isActive ? "rgba(255,72,0,0.1)" : "transparent",
-                  textDecoration: "none", fontSize: 14, fontWeight: isActive ? 600 : 400,
-                  borderBottom: isActive ? "2px solid #ff4800" : "none",
-                  cursor: "pointer",
-                }}>
-                  <span style={{ fontSize: 16 }}>{item.icon}</span>
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  title={collapsed ? item.label : undefined}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 12, padding: collapsed ? "10px 0" : "8px 20px",
+                    justifyContent: collapsed ? "center" : "flex-start",
+                    color: isActive ? "#ff4800" : "#ccc", background: isActive ? "rgba(255,72,0,0.1)" : "transparent",
+                    textDecoration: "none", fontSize: 14, fontWeight: isActive ? 600 : 400,
+                    borderBottom: isActive ? "2px solid #ff4800" : "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  <span style={{ fontSize: 16 }} aria-hidden="true">{item.icon}</span>
                   {!collapsed && <span>{item.label}</span>}
-                </div>
+                </Link>
               );
             })}
           </div>

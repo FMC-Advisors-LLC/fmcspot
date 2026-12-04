@@ -32,6 +32,16 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
+/* Main content
+   min-width: 0 is essential: without it a flex child refuses to shrink below
+   its content, so a wide child (the kanban board) stretches the whole page
+   instead of scrolling inside its own container. */
+.main-content {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
 /* Desktop sidebar visible */
 @media (min-width: 768px) {
   .desktop-sidebar { display: block !important; }
@@ -110,9 +120,31 @@ body {
   box-shadow: 0 24px 48px rgba(0,0,0,0.2);
 }
 
-/* Kanban columns */
-.kanban-board { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 16px; }
-.kanban-column { min-width: 280px; flex: 1; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+/* Kanban columns
+   Columns share the available width instead of forcing a 280px minimum each.
+   With 6 stages the old min-width guaranteed horizontal overflow on any screen.
+   flex-basis 0 makes them equal and lets them shrink; the 200px min-width is a
+   floor, so the board scrolls only once columns would be unreadably narrow. */
+.kanban-board {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 16px;
+  align-items: flex-start;
+}
+.kanban-column {
+  flex: 1 1 0;
+  min-width: 200px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+/* On narrow screens, scroll rather than squeeze columns into unreadable slivers. */
+@media (max-width: 900px) {
+  .kanban-column { flex: 0 0 240px; }
+}
 
 /* Tabs */
 .tab-bar { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 24px; }
