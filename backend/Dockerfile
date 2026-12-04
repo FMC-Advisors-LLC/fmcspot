@@ -13,7 +13,8 @@ COPY tsconfig.json ./
 
 # Generate Prisma client with Node.js engine (no native libssl dependency)
 ENV PRISMA_ENGINE_TYPE=node
-RUN npx prisma generate
+RUN npx prisma generate && \
+    rm -rf node_modules/.prisma/client/libquery_engine-linux* node_modules/.prisma/client/libquery_engine-darwin* node_modules/.prisma/client/libquery_engine-windows*
 
 EXPOSE 3000
 
