@@ -6,7 +6,14 @@ import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { getAuthHeaders } from "@/lib/api";
 
-interface Task { id: string; title: string; status: string; priority: string; dueDate?: string; assignee?: { name: string } }
+interface Task {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  dueDate?: string;
+  assignee?: { name: string };
+}
 
 function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -15,9 +22,10 @@ function TasksPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [showModal, setShowModal] = useState(false);
-  const [error, setError] = useState("");
 
-  useEffect(() => { loadTasks(); }, [page, filter]);
+  useEffect(() => {
+    loadTasks();
+  }, [page, filter]);
 
   const loadTasks = async () => {
     setLoading(true);
@@ -30,74 +38,147 @@ function TasksPage() {
     setLoading(false);
   };
 
-  const handleCreate = async (form: any) => {
-    setError("");
-    const res = await fetch("/api/tasks", {
+  const handleSave = async (formData: any) => {
+    await fetch("/api/tasks", {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-      body: JSON.stringify(form),
+      headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(formData),
     });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error || "Could not create the task");
-      return;
-    }
     setShowModal(false);
-    loadTasks();
-  };
-
-  const handleStatusChange = async (id: string, newStatus: string) => {
-    await fetch(`/api/tasks/${id}/status`, { method: "PATCH", headers: { "Content-Type": "application/json", ...getAuthHeaders() }, body: JSON.stringify({ status: newStatus }) });
     loadTasks();
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this task?")) return;
-    await fetch(`/api/tasks/${id}`, { method: "DELETE", headers: getAuthHeaders() });
+    await fetch(`/api/tasks/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
     loadTasks();
   };
 
+  const getStatusBadge = (status: string) => {
+    const badges: Record<string, string> = {
+      open: "badge-info",
+      in_progress: "badge-warning",
+      completed: "badge-success",
+      cancelled: "badge-neutral",
+    };
+    return badges[status] || "badge-neutral";
+  };
+
+  const getPriorityBadge = (priority: string) => {
+    const badges: Record<string, string> = {
+      low: "badge-neutral",
+      medium: "badge-info",
+      high: "badge-warning",
+      urgent: "badge-error",
+    };
+    return badges[priority] || "badge-neutral";
+  };
+
+  if (loading) {
+    return (
+      <div style={{ padding: 48, textAlign: "center", color: "var(--text-secondary)" }}>
+        Loading tasks...
+      </div>
+    );
+  }
+
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-        <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Tasks</h1>
-        <button className="btn-primary" onClick={() => setShowModal(true)}>+ New Task</button>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
+            Tasks
+          </h1>
+          <p style={{ fontSize: 15, color: "var(--text-secondary)" }}>
+            Track your to-dos and follow-ups
+          </p>
+        </div>
+        <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M8 3v10M3 8h10" />
+          </svg>
+          New Task
+        </button>
       </div>
 
-      {error && <p style={{ color: "#ef4444", marginBottom: 12 }}>{error}</p>}
-
-      {/* Filters */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        {[["all", "All"], ["pending", "Pending"], ["in_progress", "In Progress"], ["completed", "Completed"]].map(([val, label]) => (
-          <button key={val} onClick={() => setFilter(val)} style={{
-            padding: "6px 14px", borderRadius: 8, border: filter === val ? "2px solid #ff4800" : "1px solid var(--border)",
-            cursor: "pointer", fontSize: 13, fontWeight: filter === val ? 600 : 400,
-            background: filter === val ? "#fff3ed" : "var(--card-bg)", color: filter === val ? "#ff4800" : "var(--foreground)",
-          }}>{label} ({val === "all" ? tasks.length : tasks.filter((t) => t.status === val).length})</button>
-        ))}
+      <div className="card mb-6">
+        <div className="flex gap-2">
+          {["all", "open", "in_progress", "completed"].map((status) => (
+            <button
+              key={status}
+              className={`btn ${filter === status ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => setFilter(status)}
+            >
+              {status === "all" ? "All" : status.replace("_", " ")}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {loading ? <p>Loading...</p> : (
+      {tasks.length === 0 ? (
         <div className="card">
-          <table className="crm-table">
-            <thead><tr><th>TASK</th><th>STATUS</th><th>PRIORITY</th><th>DUE DATE</th><th></th></tr></thead>
+          <div className="empty-state">
+            <div className="empty-state-icon">✅</div>
+            <div className="empty-state-title">No tasks yet</div>
+            <div className="empty-state-description">
+              Create your first task to stay on top of your work.
+            </div>
+            <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M8 3v10M3 8h10" />
+              </svg>
+              New Task
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="table-container">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Due Date</th>
+                <th>Assignee</th>
+                <th style={{ width: 80 }}>Actions</th>
+              </tr>
+            </thead>
             <tbody>
-              {tasks.length === 0 ? (
-                <tr><td colSpan={5} style={{ textAlign: "center", padding: 48, color: "var(--text-muted)" }}>No tasks found. Create your first task!</td></tr>
-              ) : tasks.map((t) => (
-                <tr key={t.id}>
-                  <td style={{ fontWeight: 500 }}>{t.title}</td>
+              {tasks.map((task) => (
+                <tr key={task.id}>
+                  <td style={{ fontWeight: 500 }}>{task.title}</td>
                   <td>
-                    <select value={t.status} onChange={(e) => handleStatusChange(t.id, e.target.value)} style={{ border: "none", background: "transparent", fontSize: 13, cursor: "pointer" }}>
-                      <option value="pending">Pending</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="completed">Completed</option>
-                      <option value="cancelled">Cancelled</option>
-                    </select>
+                    <span className={`badge ${getStatusBadge(task.status)}`}>
+                      {task.status.replace("_", " ")}
+                    </span>
                   </td>
-                  <td><span className={`badge-${t.priority === "high" ? "lead" : t.priority === "urgent" ? "inactive" : "active"}`} style={{ display: "inline-block", padding: "2px 8px", borderRadius: 99, fontSize: 11, fontWeight: 500 }}>{t.priority}</span></td>
-                  <td>{t.dueDate ? new Date(t.dueDate).toLocaleDateString() : "—"}</td>
-                  <td><button onClick={() => handleDelete(t.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "#ef4444" }}>🗑️</button></td>
+                  <td>
+                    <span className={`badge ${getPriorityBadge(task.priority)}`}>
+                      {task.priority}
+                    </span>
+                  </td>
+                  <td style={{ color: "var(--text-secondary)" }}>
+                    {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : "—"}
+                  </td>
+                  <td style={{ color: "var(--text-secondary)" }}>
+                    {task.assignee?.name || "—"}
+                  </td>
+                  <td>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => handleDelete(task.id)}
+                      aria-label="Delete task"
+                      style={{ color: "var(--error)" }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M3 4h8M5 4V3a1 1 0 011-1h2a1 1 0 011 1v1M4 4v7a1 1 0 001 1h4a1 1 0 001-1V4" />
+                      </svg>
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -105,22 +186,28 @@ function TasksPage() {
         </div>
       )}
 
-      <div className="pagination">
-        <button className="page-btn" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>← Prev</button>
-        <span style={{ padding: "6px 12px", fontSize: 13 }}>Page {page}</span>
-        <button className="page-btn" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next →</button>
-      </div>
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button className="page-btn" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            Previous
+          </button>
+          <span style={{ padding: "8px 16px", color: "var(--text-secondary)" }}>
+            Page {page} of {totalPages}
+          </span>
+          <button
+            className="page-btn"
+            disabled={page >= totalPages}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
 
-      {showModal && <TaskModal onClose={() => setShowModal(false)} onSave={handleCreate} />}
+      {showModal && (
+        <TaskModal onClose={() => setShowModal(false)} onSave={handleSave} />
+      )}
     </div>
-  );
-}
-
-export default function Page() {
-  return (
-    <ErrorBoundary>
-      <AppLayout><TasksPage /></AppLayout>
-    </ErrorBoundary>
   );
 }
 
@@ -130,30 +217,48 @@ function TaskModal({ onClose, onSave }: { onClose: () => void; onSave: (data: an
     description: "",
     dueDate: "",
     priority: "medium",
-    status: "pending",
   });
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <h2 style={{ margin: "0 0 24px", fontSize: 20, fontWeight: 600 }}>New Task</h2>
-        <form onSubmit={(e) => { e.preventDefault(); onSave({ ...form, dueDate: form.dueDate || null }); }}>
-          <div style={{ marginBottom: 16, textAlign: "left" }}>
-            <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Title *</label>
-            <input required className="input-field" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+        <form onSubmit={(e) => { e.preventDefault(); onSave(form); }}>
+          <div className="form-group">
+            <label className="form-label">Title *</label>
+            <input
+              required
+              className="input-field"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
           </div>
-          <div style={{ marginBottom: 16, textAlign: "left" }}>
-            <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Description</label>
-            <textarea className="input-field" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          <div className="form-group">
+            <label className="form-label">Description</label>
+            <textarea
+              className="input-field"
+              rows={3}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
-            <div style={{ textAlign: "left" }}>
-              <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Due Date</label>
-              <input type="date" className="input-field" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+            <div className="form-group">
+              <label className="form-label">Due Date</label>
+              <input
+                type="date"
+                className="input-field"
+                value={form.dueDate}
+                onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+              />
             </div>
-            <div style={{ textAlign: "left" }}>
-              <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Priority</label>
-              <select className="input-field" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
+            <div className="form-group">
+              <label className="form-label">Priority</label>
+              <select
+                className="input-field"
+                value={form.priority}
+                onChange={(e) => setForm({ ...form, priority: e.target.value })}
+              >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
@@ -161,12 +266,26 @@ function TaskModal({ onClose, onSave }: { onClose: () => void; onSave: (data: an
               </select>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-            <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn-primary">Save</button>
+          <div className="flex gap-3" style={{ justifyContent: "flex-end", marginTop: 24 }}>
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Save
+            </button>
           </div>
         </form>
       </div>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <AppLayout>
+      <ErrorBoundary>
+        <TasksPage />
+      </ErrorBoundary>
+    </AppLayout>
   );
 }
