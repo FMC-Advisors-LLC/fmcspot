@@ -18,7 +18,7 @@ model User {
   password              String?  // nullable for OAuth-only users
   name                  String
   avatarUrl             String?
-  role                  String   @default("admin") // admin, user, viewer
+  role                  String   @default("user") // super_admin, admin, user, read_only
   isEmailVerified       Boolean  @default(false)
   lastLoginAt           DateTime?
   createdAt             DateTime @default(now())
@@ -29,8 +29,10 @@ model User {
   notes                 Note[]
   conversations         Conversation[] @relation("ConversationAssignee")
   passwordResetTokens   PasswordResetToken[]
+  auditLogs             AuditLog[]    @relation("AuditLogActor")
 
   @@index([email])
+  @@index([role])
 }
 
 model Session {
@@ -338,5 +340,23 @@ model DashboardWidget {
   createdAt   DateTime @default(now())
 
   @@index([dashboardId])
+}
+
+// ─── Audit Log (RBAC role-change tracking) ────────────────
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  action      String   // role_changed, user_created, user_deleted, permission_denied
+  actorId     String?
+  actor       User?    @relation("AuditLogActor", fields: [actorId], references: [id])
+  targetUserId String?
+  details     Json?    // { oldRole, newRole, reason, ... }
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([actorId])
+  @@index([targetUserId])
+  @@index([action])
+  @@index([createdAt])
 }
 
