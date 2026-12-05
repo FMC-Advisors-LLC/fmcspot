@@ -99,8 +99,67 @@ function DashboardPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: 48, textAlign: "center", color: "var(--text-secondary)" }}>
-        Loading dashboard...
+      <div>
+        <div style={{ marginBottom: 32 }}>
+          <div style={{ 
+            height: 36, 
+            width: 200, 
+            background: 'var(--surface-hover)', 
+            borderRadius: 'var(--radius)',
+            marginBottom: 12,
+            animation: 'pulse 2s ease-in-out infinite'
+          }} />
+          <div style={{ 
+            height: 20, 
+            width: 300, 
+            background: 'var(--surface-hover)', 
+            borderRadius: 'var(--radius)',
+            animation: 'pulse 2s ease-in-out infinite'
+          }} />
+        </div>
+        <div className="stats-grid">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="stat-card" style={{ opacity: 0.6 }}>
+              <div className="stat-card-header">
+                <div style={{ 
+                  height: 16, 
+                  width: 80, 
+                  background: 'var(--surface-hover)', 
+                  borderRadius: 'var(--radius-sm)' 
+                }} />
+                <div style={{ 
+                  width: 40, 
+                  height: 40, 
+                  background: 'var(--surface-hover)', 
+                  borderRadius: 'var(--radius)' 
+                }} />
+              </div>
+              <div style={{ 
+                height: 32, 
+                width: 60, 
+                background: 'var(--surface-hover)', 
+                borderRadius: 'var(--radius)',
+                marginBottom: 8
+              }} />
+              <div style={{ 
+                height: 16, 
+                width: 70, 
+                background: 'var(--surface-hover)', 
+                borderRadius: 'var(--radius-sm)' 
+              }} />
+            </div>
+          ))}
+        </div>
+        <style jsx>{`
+          @keyframes pulse {
+            0%, 100% {
+              opacity: 1;
+            }
+            50% {
+              opacity: 0.5;
+            }
+          }
+        `}</style>
       </div>
     );
   }
@@ -108,17 +167,34 @@ function DashboardPage() {
   return (
     <div>
       <div style={{ marginBottom: 32 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
+        <h1 style={{ 
+          fontSize: 28, 
+          fontWeight: 700, 
+          color: "var(--text)", 
+          marginBottom: 8,
+          letterSpacing: '-0.02em'
+        }}>
           Dashboard
         </h1>
-        <p style={{ fontSize: 15, color: "var(--text-secondary)" }}>
+        <p style={{ 
+          fontSize: 15, 
+          color: "var(--text-secondary)",
+          lineHeight: 1.5
+        }}>
           Welcome back. Here's what's happening with your CRM.
         </p>
       </div>
 
       <div className="stats-grid">
         {statCards.map((stat) => (
-          <Link key={stat.label} href={stat.href} style={{ textDecoration: "none" }}>
+          <Link 
+            key={stat.label} 
+            href={stat.href} 
+            style={{ 
+              textDecoration: "none",
+              display: 'block'
+            }}
+          >
             <div className="stat-card">
               <div className="stat-card-header">
                 <div className="stat-card-label">{stat.label}</div>
@@ -149,7 +225,12 @@ function DashboardPage() {
             <div className="empty-state-description">
               Add your first contacts, companies, and deals to start managing your sales pipeline.
             </div>
-            <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+            <div style={{ 
+              display: "flex", 
+              gap: 12, 
+              justifyContent: "center",
+              flexWrap: 'wrap'
+            }}>
               <Link href="/contacts" className="btn btn-primary">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M8 3v10M3 8h10" />
