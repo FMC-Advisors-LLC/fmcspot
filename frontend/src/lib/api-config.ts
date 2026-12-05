@@ -1,22 +1,23 @@
 /**
  * API Configuration
- * Configure the base URL for API requests based on the environment.
+ * Uses relative URLs so the browser never makes cross-origin requests.
+ * Next.js rewrites proxy /api/* to the backend on the server side.
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8500";
+const API_BASE_URL = "";
 
 export const API_CONFIG = {
   baseUrl: API_BASE_URL,
   endpoints: {
-    users: `${API_BASE_URL}/api/users`,
-    auth: `${API_BASE_URL}/api/auth`,
-    contacts: `${API_BASE_URL}/api/contacts`,
-    companies: `${API_BASE_URL}/api/companies`,
-    deals: `${API_BASE_URL}/api/deals`,
-    tasks: `${API_BASE_URL}/api/tasks`,
-    notes: `${API_BASE_URL}/api/notes`,
-    pipelines: `${API_BASE_URL}/api/pipelines`,
-    files: `${API_BASE_URL}/api/files`,
+    users: "/api/users",
+    auth: "/api/auth",
+    contacts: "/api/contacts",
+    companies: "/api/companies",
+    deals: "/api/deals",
+    tasks: "/api/tasks",
+    notes: "/api/notes",
+    pipelines: "/api/pipelines",
+    files: "/api/files",
   },
 };
 

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { FormSection, FormField, FormGrid, FormActions, FormError, FormSuccess } from "@/components/forms";
 import { getAuthHeaders } from "@/lib/api";
 
 interface Contact {
@@ -74,54 +75,96 @@ function EditContact() {
   }
 
   return (
-    <div style={{ maxWidth: 560 }}>
-      <Link href={`/contacts/${id}`} style={{ color: "var(--text-muted)", textDecoration: "none", fontSize: 14 }}>← Back to Contact</Link>
-      <h1 style={{ margin: "16px 0 24px", fontSize: 28, fontWeight: 700 }}>Edit Contact</h1>
+    <div style={{ padding: 24, maxWidth: 800 }}>
+      <Link href={`/contacts/${id}`} style={{ color: "#6b7280", textDecoration: "none", fontSize: 14, display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 16 }}>
+        ← Back to Contact
+      </Link>
+      <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8, color: "#111827" }}>Edit Contact</h1>
+      <p style={{ fontSize: 14, color: "#6b7280", marginBottom: 24 }}>Update contact information</p>
 
-      {error && <p style={{ color: "#ef4444", marginBottom: 12 }}>{error}</p>}
+      {error && <FormError message={error} onDismiss={() => setError("")} />}
 
-      <form onSubmit={handleSubmit} className="card">
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-          <div>
-            <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>First Name</label>
-            <input className="input-field" value={form.firstName || ""} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-          </div>
-          <div>
-            <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Last Name</label>
-            <input className="input-field" value={form.lastName || ""} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
-          </div>
-        </div>
+      <form onSubmit={handleSubmit}>
+        <FormSection title="Personal Information" description="Basic contact details">
+          <FormGrid columns={2}>
+            <FormField
+              label="First Name"
+              name="firstName"
+              type="text"
+              value={form.firstName || ""}
+              onChange={(value) => setForm({ ...form, firstName: value })}
+              placeholder="Enter first name"
+            />
+            <FormField
+              label="Last Name"
+              name="lastName"
+              type="text"
+              value={form.lastName || ""}
+              onChange={(value) => setForm({ ...form, lastName: value })}
+              placeholder="Enter last name"
+            />
+          </FormGrid>
+        </FormSection>
 
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Email *</label>
-          <input required type="email" className="input-field" value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        </div>
+        <FormSection title="Contact Details" description="Email, phone, and company information">
+          <FormGrid columns={1}>
+            <FormField
+              label="Email Address"
+              name="email"
+              type="email"
+              value={form.email || ""}
+              onChange={(value) => setForm({ ...form, email: value })}
+              placeholder="contact@example.com"
+              required
+              helpText="Primary email address for this contact"
+            />
+          </FormGrid>
+          <FormGrid columns={2}>
+            <FormField
+              label="Phone Number"
+              name="phone"
+              type="tel"
+              value={form.phone || ""}
+              onChange={(value) => setForm({ ...form, phone: value })}
+              placeholder="+1 (555) 123-4567"
+            />
+            <FormField
+              label="Company"
+              name="company"
+              type="text"
+              value={form.company || ""}
+              onChange={(value) => setForm({ ...form, company: value })}
+              placeholder="Company name"
+            />
+          </FormGrid>
+        </FormSection>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-          <div>
-            <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Phone</label>
-            <input className="input-field" value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          </div>
-          <div>
-            <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Company</label>
-            <input className="input-field" value={form.company || ""} onChange={(e) => setForm({ ...form, company: e.target.value })} />
-          </div>
-        </div>
+        <FormSection title="Status" description="Current contact status">
+          <FormGrid columns={1}>
+            <FormField
+              label="Status"
+              name="status"
+              type="select"
+              value={form.status || "active"}
+              onChange={(value) => setForm({ ...form, status: value })}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+                { value: "lead", label: "Lead" },
+                { value: "customer", label: "Customer" },
+              ]}
+            />
+          </FormGrid>
+        </FormSection>
 
-        <div style={{ marginBottom: 24 }}>
-          <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Status</label>
-          <select className="input-field" value={form.status || "active"} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="lead">Lead</option>
-            <option value="customer">Customer</option>
-          </select>
-        </div>
-
-        <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-          <Link href={`/contacts/${id}`} className="btn-secondary" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Cancel</Link>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving…" : "Save"}</button>
-        </div>
+        <FormActions>
+          <Link href={`/contacts/${id}`} className="btn btn-secondary" style={{ textDecoration: "none" }}>
+            Cancel
+          </Link>
+          <button type="submit" className="btn btn-primary" disabled={saving} style={{ opacity: saving ? 0.7 : 1 }}>
+            {saving ? "Saving…" : "Save Changes"}
+          </button>
+        </FormActions>
       </form>
     </div>
   );

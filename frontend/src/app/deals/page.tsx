@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { FormSection, FormField, FormGrid, FormActions, FormError } from "@/components/forms";
 import { getAuthHeaders } from "@/lib/api";
 
 interface Pipeline {

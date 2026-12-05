@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { FormSection, FormField, FormGrid, FormActions, FormError } from "@/components/forms";
 import { getAuthHeaders } from "@/lib/api";
 
 interface Company {
@@ -234,65 +235,89 @@ function CompanyModal({
     industry: company?.industry || "",
     size: company?.size || "",
   });
+  const [error, setError] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim()) {
+      setError("Company name is required");
+      return;
+    }
+    onSave(form);
+  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 600 }}>
         <h2 style={{ margin: "0 0 24px", fontSize: 20, fontWeight: 600 }}>
           {company ? "Edit Company" : "New Company"}
         </h2>
-        <form onSubmit={(e) => { e.preventDefault(); onSave(form); }}>
-          <div className="form-group">
-            <label className="form-label">Name *</label>
-            <input
-              required
-              className="input-field"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-            <div className="form-group">
-              <label className="form-label">Domain</label>
-              <input
-                className="input-field"
-                placeholder="acme.com"
+
+        {error && <FormError message={error} onDismiss={() => setError("")} />}
+
+        <form onSubmit={handleSubmit}>
+          <FormSection title="Company Information" description="Basic company details">
+            <FormGrid columns={1}>
+              <FormField
+                label="Company Name"
+                name="name"
+                type="text"
+                value={form.name}
+                onChange={(value) => setForm({ ...form, name: value })}
+                placeholder="Enter company name"
+                required
+                helpText="The official name of the company"
+              />
+            </FormGrid>
+          </FormSection>
+
+          <FormSection title="Details" description="Additional company information">
+            <FormGrid columns={2}>
+              <FormField
+                label="Domain"
+                name="domain"
+                type="url"
                 value={form.domain}
-                onChange={(e) => setForm({ ...form, domain: e.target.value })}
+                onChange={(value) => setForm({ ...form, domain: value })}
+                placeholder="acme.com"
+                helpText="Company website domain"
               />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Industry</label>
-              <input
-                className="input-field"
+              <FormField
+                label="Industry"
+                name="industry"
+                type="text"
                 value={form.industry}
-                onChange={(e) => setForm({ ...form, industry: e.target.value })}
+                onChange={(value) => setForm({ ...form, industry: value })}
+                placeholder="Technology, Healthcare, etc."
               />
-            </div>
-          </div>
-          <div className="form-group">
-            <label className="form-label">Size</label>
-            <select
-              className="input-field"
-              value={form.size}
-              onChange={(e) => setForm({ ...form, size: e.target.value })}
-            >
-              <option value="">Not set</option>
-              <option value="1-10">1-10</option>
-              <option value="11-50">11-50</option>
-              <option value="51-200">51-200</option>
-              <option value="201-500">201-500</option>
-              <option value="500+">500+</option>
-            </select>
-          </div>
-          <div className="flex gap-3" style={{ justifyContent: "flex-end", marginTop: 24 }}>
+            </FormGrid>
+            <FormGrid columns={1}>
+              <FormField
+                label="Company Size"
+                name="size"
+                type="select"
+                value={form.size}
+                onChange={(value) => setForm({ ...form, size: value })}
+                options={[
+                  { value: "", label: "Not set" },
+                  { value: "1-10", label: "1-10 employees" },
+                  { value: "11-50", label: "11-50 employees" },
+                  { value: "51-200", label: "51-200 employees" },
+                  { value: "201-500", label: "201-500 employees" },
+                  { value: "500+", label: "500+ employees" },
+                ]}
+              />
+            </FormGrid>
+          </FormSection>
+
+          <FormActions>
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary">
-              Save
+              {company ? "Save Changes" : "Create Company"}
             </button>
-          </div>
+          </FormActions>
         </form>
       </div>
     </div>

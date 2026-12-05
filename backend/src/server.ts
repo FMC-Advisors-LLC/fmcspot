@@ -31,6 +31,9 @@ const ALLOWED_ORIGINS = (
   process.env.ALLOWED_ORIGINS?.split(",").map((o) => o.trim()).filter(Boolean) || [
     "http://localhost:3001",
     "http://localhost:8080",
+    "http://localhost:8081",
+    "https://fmcs-mac-mini.tail5a2e6b.ts.net:8081",
+    "http://fmcs-mac-mini.tail5a2e6b.ts.net:8081",
   ]
 );
 
