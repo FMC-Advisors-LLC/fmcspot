@@ -225,6 +225,56 @@ body {
 .sidebar-footer {
   padding: var(--space-4) var(--space-5);
   border-top: 1px solid var(--sidebar-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar-collapse-btn {
+  background: none;
+  border: none;
+  color: var(--sidebar-text);
+  cursor: pointer;
+  padding: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  transition: all var(--duration) var(--ease);
+}
+
+.sidebar-collapse-btn:hover {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-text-active);
+}
+
+/* Collapsed sidebar state */
+.sidebar.collapsed {
+  width: 64px;
+}
+
+.sidebar.collapsed .sidebar-logo {
+  padding: var(--space-6) var(--space-3);
+  justify-content: center;
+}
+
+.sidebar.collapsed .sidebar-link {
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+}
+
+.sidebar.collapsed .sidebar-footer {
+  padding: var(--space-4) var(--space-3);
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.main-content {
+  transition: margin-left var(--duration) var(--ease);
+}
+
+.sidebar.collapsed ~ .main-content {
+  margin-left: 64px;
 }
 
 /* ─── Top Bar ────────────────────────────────────────────────── */
@@ -313,6 +363,129 @@ body {
   font-size: 14px;
   font-weight: 500;
   color: var(--text);
+}
+
+/* Topbar buttons */
+.topbar-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: all var(--duration) var(--ease);
+  position: relative;
+}
+
+.topbar-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.topbar-btn-create {
+  background: var(--accent);
+  color: white;
+  padding: var(--space-2) var(--space-3);
+}
+
+.topbar-btn-create:hover {
+  background: var(--accent-hover);
+}
+
+.topbar-btn-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.notification-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--error);
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 10px;
+  min-width: 16px;
+  text-align: center;
+  line-height: 1;
+}
+
+.search-shortcut {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--surface-hover);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+/* Dropdown menus */
+.topbar-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  min-width: 200px;
+  z-index: 50;
+  overflow: hidden;
+}
+
+.topbar-dropdown-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-dropdown-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.topbar-dropdown-email {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.topbar-dropdown-item {
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background var(--duration) var(--ease);
+}
+
+.topbar-dropdown-item:hover {
+  background: var(--surface-hover);
+}
+
+.topbar-dropdown-item-danger {
+  color: var(--error);
+}
+
+.topbar-dropdown-item-danger:hover {
+  background: var(--error-bg);
 }
 
 /* ─── Cards ──────────────────────────────────────────────────── */

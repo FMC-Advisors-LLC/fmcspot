@@ -83,6 +83,7 @@ const navSections = [
 export default function Sidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   return (
     <>
@@ -126,21 +127,16 @@ export default function Sidebar() {
       </div>
 
       {/* Sidebar */}
-      <aside className={`sidebar ${mobileOpen ? "mobile-open" : ""}`} style={{
-        ...(typeof window !== "undefined" && window.innerWidth <= 768 ? {
-          transform: mobileOpen ? "translateX(0)" : "translateX(-100%)",
-          transition: "transform 0.3s ease",
-        } : {}),
-      }}>
+      <aside className={`sidebar ${mobileOpen ? "mobile-open" : ""} ${collapsed ? "collapsed" : ""}`}>
         <div className="sidebar-logo">
           <div className="sidebar-logo-icon">F</div>
-          <div className="sidebar-logo-text">FMCSpot</div>
+          {!collapsed && <div className="sidebar-logo-text">FMCSpot</div>}
         </div>
 
         <nav className="sidebar-nav">
           {navSections.map((section) => (
             <div key={section.label} className="sidebar-section">
-              <div className="sidebar-section-label">{section.label}</div>
+              {!collapsed && <div className="sidebar-section-label">{section.label}</div>}
               {section.items.map((item) => {
                 const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
                 return (
@@ -150,9 +146,10 @@ export default function Sidebar() {
                     className={`sidebar-link ${isActive ? "active" : ""}`}
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => setMobileOpen(false)}
+                    title={collapsed ? item.label : undefined}
                   >
                     <span className="sidebar-link-icon">{item.icon}</span>
-                    <span>{item.label}</span>
+                    {!collapsed && <span>{item.label}</span>}
                   </Link>
                 );
               })}
@@ -161,13 +158,30 @@ export default function Sidebar() {
         </nav>
 
         <div className="sidebar-footer">
-          <Link href="/settings/profile" className="sidebar-link">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <circle cx="10" cy="10" r="3" />
-              <path d="M10 3v2M10 15v2M17 10h-2M5 10H3M14.95 14.95l-1.41-1.41M6.46 6.46L5.05 5.05M14.95 5.05l-1.41 1.41M6.46 13.54l-1.41 1.41" />
-            </svg>
-            <span>Settings</span>
+          <Link href="/settings/profile" className="sidebar-link" title={collapsed ? "Settings" : undefined}>
+            <span className="sidebar-link-icon">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="10" cy="10" r="3" />
+                <path d="M10 3v2M10 15v2M17 10h-2M5 10H3M14.95 14.95l-1.41-1.41M6.46 6.46L5.05 5.05M14.95 5.05l-1.41 1.41M6.46 13.54l-1.41 1.41" />
+              </svg>
+            </span>
+            {!collapsed && <span>Settings</span>}
           </Link>
+          
+          {/* Collapse toggle button - desktop only */}
+          <button
+            className="sidebar-collapse-btn"
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+              {collapsed ? (
+                <path d="M7 4l6 6-6 6" />
+              ) : (
+                <path d="M13 4l-6 6 6 6" />
+              )}
+            </svg>
+          </button>
         </div>
       </aside>
 
@@ -193,6 +207,9 @@ export default function Sidebar() {
         @media (max-width: 768px) {
           .sidebar {
             transform: ${mobileOpen ? "translateX(0)" : "translateX(-100%)"};
+          }
+          .sidebar-collapse-btn {
+            display: none;
           }
         }
       `}</style>

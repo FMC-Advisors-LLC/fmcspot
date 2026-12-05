@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 export default function TopBar() {
@@ -8,6 +8,8 @@ export default function TopBar() {
   const [user, setUser] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showCreateMenu, setShowCreateMenu] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -19,6 +21,18 @@ export default function TopBar() {
       .then((r) => r.json())
       .then(setUser)
       .catch(() => {});
+  }, []);
+
+  // Keyboard shortcut for search (⌘K or Ctrl+K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -49,6 +63,7 @@ export default function TopBar() {
         <div className="topbar-left">
           <form onSubmit={handleSearch} style={{ position: "relative" }}>
             <input
+              ref={searchInputRef}
               type="search"
               className="search-input"
               placeholder="Search contacts..."
@@ -56,6 +71,7 @@ export default function TopBar() {
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search"
             />
+            <div className="search-shortcut">⌘K</div>
             <svg
               width="16"
               height="16"
@@ -65,7 +81,7 @@ export default function TopBar() {
               strokeWidth="1.5"
               style={{
                 position: "absolute",
-                right: 12,
+                right: 40,
                 top: "50%",
                 transform: "translateY(-50%)",
                 color: "var(--text-muted)",
@@ -79,6 +95,111 @@ export default function TopBar() {
         </div>
 
         <div className="topbar-right">
+          {/* AI Assistant Button */}
+          <button
+            className="topbar-btn"
+            aria-label="AI Assistant"
+            title="AI Assistant (coming soon)"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M10 2L13 8L19 9L14.5 13.5L16 20L10 16.5L4 20L5.5 13.5L1 9L7 8L10 2Z" />
+            </svg>
+          </button>
+
+          {/* Create Button with Dropdown */}
+          <div style={{ position: "relative" }}>
+            <button
+              className="topbar-btn topbar-btn-create"
+              onClick={() => setShowCreateMenu(!showCreateMenu)}
+              aria-label="Create new"
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M10 4v12M4 10h12" />
+              </svg>
+              <span className="topbar-btn-label">Create</span>
+            </button>
+
+            {showCreateMenu && (
+              <>
+                <div
+                  style={{
+                    position: "fixed",
+                    inset: 0,
+                    zIndex: 40,
+                  }}
+                  onClick={() => setShowCreateMenu(false)}
+                />
+                <div className="topbar-dropdown">
+                  <button
+                    onClick={() => {
+                      router.push("/contacts/new");
+                      setShowCreateMenu(false);
+                    }}
+                    className="topbar-dropdown-item"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <circle cx="8" cy="6" r="3" />
+                      <path d="M3 14c0-2.8 2.2-5 5-5s5 2.2 5 5" />
+                    </svg>
+                    Contact
+                  </button>
+                  <button
+                    onClick={() => {
+                      router.push("/companies/new");
+                      setShowCreateMenu(false);
+                    }}
+                    className="topbar-dropdown-item"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <rect x="3" y="5" width="10" height="9" rx="1" />
+                      <path d="M5 5V3.5a1 1 0 011-1h4a1 1 0 011 1V5" />
+                    </svg>
+                    Company
+                  </button>
+                  <button
+                    onClick={() => {
+                      router.push("/deals/new");
+                      setShowCreateMenu(false);
+                    }}
+                    className="topbar-dropdown-item"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <path d="M2 14l4-4 2 2 6-6" />
+                      <path d="M11 4h3v3" />
+                    </svg>
+                    Deal
+                  </button>
+                  <button
+                    onClick={() => {
+                      router.push("/tasks/new");
+                      setShowCreateMenu(false);
+                    }}
+                    className="topbar-dropdown-item"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <path d="M7 9l2 2 4-4" />
+                      <rect x="2" y="2" width="12" height="12" rx="2" />
+                    </svg>
+                    Task
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Notifications Button */}
+          <button
+            className="topbar-btn"
+            aria-label="Notifications"
+            title="Notifications"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M10 2a5 5 0 015 5v3l2 3H3l2-3V7a5 5 0 015-5zM8 17a2 2 0 004 0" />
+            </svg>
+            <span className="notification-badge">3</span>
+          </button>
+
+          {/* User Menu */}
           <div style={{ position: "relative" }}>
             <button
               className="user-menu"
@@ -110,26 +231,12 @@ export default function TopBar() {
                   }}
                   onClick={() => setShowUserMenu(false)}
                 />
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "100%",
-                    right: 0,
-                    marginTop: 8,
-                    background: "var(--surface)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "var(--radius-lg)",
-                    boxShadow: "var(--shadow-lg)",
-                    minWidth: 200,
-                    zIndex: 50,
-                    overflow: "hidden",
-                  }}
-                >
-                  <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)" }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>
+                <div className="topbar-dropdown" style={{ right: 0, left: "auto" }}>
+                  <div className="topbar-dropdown-header">
+                    <div className="topbar-dropdown-name">
                       {user?.name || "User"}
                     </div>
-                    <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 2 }}>
+                    <div className="topbar-dropdown-email">
                       {user?.email || ""}
                     </div>
                   </div>
@@ -138,19 +245,7 @@ export default function TopBar() {
                       router.push("/settings/profile");
                       setShowUserMenu(false);
                     }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 16px",
-                      border: "none",
-                      background: "none",
-                      textAlign: "left",
-                      fontSize: 14,
-                      color: "var(--text)",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
+                    className="topbar-dropdown-item"
                   >
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <circle cx="8" cy="8" r="3" />
@@ -160,19 +255,7 @@ export default function TopBar() {
                   </button>
                   <button
                     onClick={handleSignOut}
-                    style={{
-                      width: "100%",
-                      padding: "10px 16px",
-                      border: "none",
-                      background: "none",
-                      textAlign: "left",
-                      fontSize: 14,
-                      color: "var(--error)",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
+                    className="topbar-dropdown-item topbar-dropdown-item-danger"
                   >
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M6 14H4a2 2 0 01-2-2V4a2 2 0 012-2h2M11 11l3-3-3-3M14 8H6" />
@@ -192,6 +275,12 @@ export default function TopBar() {
             padding-top: 56px;
             height: auto;
             min-height: 64px;
+          }
+          .topbar-btn-label {
+            display: none;
+          }
+          .search-shortcut {
+            display: none;
           }
         }
       `}</style>
