@@ -7,46 +7,95 @@ This document outlines the feature backlog for Phase 5 of FMCSpot development, f
 
 ## Option 1: Add More Features
 
-### 1.1 Email Integration
+### 1.1 Email Integration (Outlook.com)
 **Priority:** High  
-**Estimated Effort:** 3-5 days  
-**Description:** Enable sending and receiving emails directly from the CRM, with email tracking and logging.
+**Estimated Effort:** 4-6 days  
+**Description:** Enable sending and receiving emails directly from the CRM using Outlook.com (Microsoft 365 / Office 365), with email tracking and logging.
 
 #### Features:
+- [ ] **Outlook.com Authentication**
+  - OAuth 2.0 authentication with Microsoft
+  - Azure AD app registration
+  - Token refresh and session management
+  - Multi-account support (multiple Outlook accounts)
+
 - [ ] **Email Sending**
   - Send emails from contact/company/deal records
   - Email templates with variable substitution
   - Bulk email sending
   - Email scheduling
+  - Rich text editor (bold, italic, links, images)
+  - CC/BCC support
+  - Attachments (up to 25MB)
 
 - [ ] **Email Receiving**
-  - IMAP/SMTP integration
+  - Microsoft Graph API integration
   - Email inbox view in CRM
   - Auto-attach emails to contacts/companies
   - Email threading
+  - Real-time email notifications
+  - Email sync (incremental sync)
 
 - [ ] **Email Tracking**
   - Open tracking (pixel-based)
   - Click tracking
   - Bounce detection
   - Email analytics dashboard
+  - Read receipts
 
 - [ ] **Email Logging**
   - Log all emails to contact timeline
   - Search emails by subject, body, sender, recipient
   - Email attachments storage
+  - Email archive and backup
+
+- [ ] **Email Management**
+  - Folder management (Inbox, Sent, Drafts, Archive)
+  - Email labels/categories
+  - Email rules (auto-organize)
+  - Email signatures
+  - Auto-reply / out-of-office
 
 #### Technical Requirements:
-- Email service integration (SendGrid, Mailgun, or AWS SES)
-- IMAP client for receiving emails
-- Email template engine
-- Background job queue for sending
+- **Microsoft Graph API** for email access
+- **Azure AD App Registration** for OAuth 2.0
+- **OAuth 2.0** authentication flow
+- **Microsoft Graph SDK** (@microsoft/microsoft-graph-client)
+- **IMAP/SMTP** fallback (optional, for non-Outlook accounts)
+- **Email template engine** (Handlebars or similar)
+- **Background job queue** for sending and syncing
+- **Webhook support** for real-time email notifications
+
+#### API Endpoints:
+- `POST /api/email/auth/azure` — Initiate OAuth flow
+- `GET /api/email/auth/callback` — OAuth callback
+- `GET /api/email/inbox` — Fetch inbox emails
+- `GET /api/email/sent` — Fetch sent emails
+- `POST /api/email/send` — Send email
+- `GET /api/email/:id` — Get email details
+- `PUT /api/email/:id` — Update email (move, label, etc.)
+- `DELETE /api/email/:id` — Delete email
+- `GET /api/email/folders` — List folders
+- `POST /api/email/folders` — Create folder
+- `GET /api/email/attachments/:id` — Download attachment
 
 #### UI Components:
-- Email composer modal
-- Email inbox view
+- Email composer modal (rich text editor)
+- Email inbox view (list with filters)
+- Email detail view (thread view)
 - Email template editor
-- Email timeline component
+- Email timeline component (in contact/company pages)
+- Email settings page (accounts, signatures, rules)
+- Email folder sidebar
+- Email search bar
+
+#### Security Considerations:
+- Store OAuth tokens securely (encrypted)
+- Implement token refresh logic
+- Validate email addresses
+- Sanitize email content
+- Rate limiting for API calls
+- Audit logging for email actions
 
 ---
 
@@ -519,7 +568,8 @@ This document outlines the feature backlog for Phase 5 of FMCSpot development, f
 ## Technical Debt & Dependencies
 
 ### Dependencies
-- Email service provider (SendGrid, Mailgun, AWS SES)
+- **Microsoft Graph API** (for Outlook.com email integration)
+- **Azure AD App Registration** (for OAuth 2.0)
 - AI/ML service (OpenAI, Anthropic, or local models)
 - Search engine (Elasticsearch, Meilisearch)
 - Animation library (Framer Motion, React Spring)
