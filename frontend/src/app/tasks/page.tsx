@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { FormSection, FormField, FormGrid, FormActions, FormError } from "@/components/forms";
 import { getAuthHeaders } from "@/lib/api";
 
 /* ─── Types ──────────────────────────────────────────────────── */
@@ -363,10 +364,20 @@ function TaskModal({
     dueDate: "",
     priority: "medium",
   });
+  const [error, setError] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) {
+      setError("Task title is required");
+      return;
+    }
+    onSave(form);
+  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 600 }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 24 }}>
           <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>New Task</h2>
           <button
@@ -387,66 +398,71 @@ function TaskModal({
             <CloseIcon />
           </button>
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); onSave(form); }}>
-          <div className="form-group">
-            <label className="form-label">Title *</label>
-            <input
-              required
-              className="input-field"
-              placeholder="Enter task title"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Description</label>
-            <textarea
-              className="input-field"
-              rows={3}
-              placeholder="Add details about this task…"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-            />
-          </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 16,
-              marginBottom: 16,
-            }}
-          >
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Due Date</label>
-              <input
-                type="date"
-                className="input-field"
-                value={form.dueDate}
-                onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+
+        {error && <FormError message={error} onDismiss={() => setError("")} />}
+
+        <form onSubmit={handleSubmit}>
+          <FormSection title="Task Information" description="Basic task details">
+            <FormGrid columns={1}>
+              <FormField
+                label="Task Title"
+                name="title"
+                type="text"
+                value={form.title}
+                onChange={(value) => setForm({ ...form, title: value })}
+                placeholder="Enter task title"
+                required
+                helpText="A clear, actionable title for this task"
               />
-            </div>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Priority</label>
-              <select
-                className="input-field"
+            </FormGrid>
+          </FormSection>
+
+          <FormSection title="Details" description="Additional information and scheduling">
+            <FormGrid columns={1}>
+              <FormField
+                label="Description"
+                name="description"
+                type="textarea"
+                value={form.description}
+                onChange={(value) => setForm({ ...form, description: value })}
+                placeholder="Add details about this task…"
+                helpText="Optional description or notes"
+              />
+            </FormGrid>
+            <FormGrid columns={2}>
+              <FormField
+                label="Due Date"
+                name="dueDate"
+                type="text"
+                value={form.dueDate}
+                onChange={(value) => setForm({ ...form, dueDate: value })}
+                placeholder="YYYY-MM-DD"
+                helpText="When is this task due?"
+              />
+              <FormField
+                label="Priority"
+                name="priority"
+                type="select"
                 value={form.priority}
-                onChange={(e) => setForm({ ...form, priority: e.target.value })}
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="urgent">Urgent</option>
-              </select>
-            </div>
-          </div>
-          <div className="flex gap-3" style={{ justifyContent: "flex-end", marginTop: 24 }}>
+                onChange={(value) => setForm({ ...form, priority: value })}
+                options={[
+                  { value: "low", label: "Low" },
+                  { value: "medium", label: "Medium" },
+                  { value: "high", label: "High" },
+                  { value: "urgent", label: "Urgent" },
+                ]}
+              />
+            </FormGrid>
+          </FormSection>
+
+          <FormActions>
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary">
-              Save
+              Save Task
             </button>
-          </div>
+          </FormActions>
         </form>
       </div>
     </div>
