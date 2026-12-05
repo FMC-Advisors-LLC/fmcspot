@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { FormSection, FormField, FormGrid, FormActions, FormError, FormSuccess } from "@/components/forms";
 import { getAuthHeaders } from "@/lib/api";
 
 interface Profile {
@@ -63,37 +64,67 @@ function ProfileSettings() {
   }
 
   return (
-    <div style={{ maxWidth: 560 }}>
-      <h1 style={{ margin: "0 0 24px", fontSize: 28, fontWeight: 700 }}>Profile Settings</h1>
+    <div style={{ padding: 24, maxWidth: 800 }}>
+      <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8, color: "#111827" }}>Profile Settings</h1>
+      <p style={{ fontSize: 14, color: "#6b7280", marginBottom: 24 }}>Manage your account information and preferences</p>
 
-      {message && <p style={{ color: "#10b981", marginBottom: 12 }}>{message}</p>}
-      {error && <p style={{ color: "#ef4444", marginBottom: 12 }}>{error}</p>}
+      {error && <FormError message={error} onDismiss={() => setError("")} />}
+      {message && <FormSuccess message={message} onDismiss={() => setMessage("")} />}
 
-      <form onSubmit={handleSubmit} className="card">
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Name</label>
-          <input className="input-field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        </div>
+      <form onSubmit={handleSubmit}>
+        <FormSection title="Personal Information" description="Update your name and profile picture">
+          <FormGrid columns={1}>
+            <FormField
+              label="Full Name"
+              name="name"
+              type="text"
+              value={form.name}
+              onChange={(value) => setForm({ ...form, name: value })}
+              placeholder="Enter your full name"
+              helpText="This name will be displayed to other users"
+            />
+            <FormField
+              label="Avatar URL"
+              name="avatarUrl"
+              type="url"
+              value={form.avatarUrl}
+              onChange={(value) => setForm({ ...form, avatarUrl: value })}
+              placeholder="https://example.com/avatar.jpg"
+              helpText="Enter a URL to your profile picture"
+            />
+          </FormGrid>
+        </FormSection>
 
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Email</label>
-          <input className="input-field" value={profile.email} disabled style={{ opacity: 0.6, cursor: "not-allowed" }} />
-          <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--text-muted)" }}>
-            {profile.isEmailVerified ? "✓ Verified" : "Not verified — check your inbox for the verification link."}
-          </p>
-        </div>
+        <FormSection title="Account Information" description="Your account details and verification status">
+          <FormGrid columns={1}>
+            <FormField
+              label="Email Address"
+              name="email"
+              type="email"
+              value={profile.email}
+              onChange={() => {}}
+              disabled
+              helpText={profile.isEmailVerified ? "✓ Verified" : "Not verified — check your inbox for the verification link."}
+            />
+          </FormGrid>
+        </FormSection>
 
-        <div style={{ marginBottom: 24 }}>
-          <label style={{ display: "block", marginBottom: 4, fontSize: 13, fontWeight: 500 }}>Avatar URL</label>
-          <input className="input-field" placeholder="https://…" value={form.avatarUrl} onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })} />
-        </div>
+        <FormActions>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={saving}
+            style={{ opacity: saving ? 0.7 : 1 }}
+          >
+            {saving ? "Saving…" : "Save Changes"}
+          </button>
+        </FormActions>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-            {profile.role ? `Role: ${profile.role}` : ""}
-          </span>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving…" : "Save Changes"}</button>
-        </div>
+        {profile.role && (
+          <div style={{ marginTop: 16, fontSize: 12, color: "#6b7280" }}>
+            Role: {profile.role}
+          </div>
+        )}
       </form>
     </div>
   );

@@ -9,12 +9,14 @@ interface RoleSelectorProps {
   currentRole: RoleName;
   onRoleChange: (newRole: RoleName) => void;
   disabled?: boolean;
+  updatingRole?: string | null;
 }
 
-export default function RoleSelector({ 
-  currentRole, 
+export default function RoleSelector({
+  currentRole,
   onRoleChange,
-  disabled = false 
+  disabled = false,
+  updatingRole = null
 }: RoleSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -33,28 +35,28 @@ export default function RoleSelector({
   return (
     <div style={{ position: "relative" }}>
       <button
-        onClick={() => !disabled && setIsOpen(!isOpen)}
-        disabled={disabled}
+        onClick={() => !disabled && updatingRole !== currentRole && setIsOpen(!isOpen)}
+        disabled={disabled || updatingRole === currentRole}
         style={{
           display: "flex",
           alignItems: "center",
           gap: 8,
           padding: "6px 12px",
-          background: disabled ? "#f9fafb" : "white",
+          background: disabled || updatingRole === currentRole ? "#f9fafb" : "white",
           border: "1px solid #e5e7eb",
           borderRadius: 8,
-          cursor: disabled ? "not-allowed" : "pointer",
+          cursor: disabled || updatingRole === currentRole ? "not-allowed" : "pointer",
           transition: "all 150ms ease",
-          opacity: disabled ? 0.6 : 1,
+          opacity: disabled || updatingRole === currentRole ? 0.6 : 1,
         }}
         onMouseEnter={(e) => {
-          if (!disabled) {
+          if (!disabled && updatingRole !== currentRole) {
             e.currentTarget.style.borderColor = "#d1d5db";
             e.currentTarget.style.background = "#f9fafb";
           }
         }}
         onMouseLeave={(e) => {
-          if (!disabled) {
+          if (!disabled && updatingRole !== currentRole) {
             e.currentTarget.style.borderColor = "#e5e7eb";
             e.currentTarget.style.background = "white";
           }
@@ -85,7 +87,7 @@ export default function RoleSelector({
               inset: 0,
               zIndex: 40,
             }}
-            onClick={() => setIsOpen(false)}
+            onClick={() => updatingRole === null && setIsOpen(false)}
           />
           <div
             style={{
@@ -105,7 +107,8 @@ export default function RoleSelector({
             {ROLES.map((role) => (
               <button
                 key={role}
-                onClick={() => handleRoleSelect(role)}
+                onClick={() => updatingRole === null && handleRoleSelect(role)}
+                disabled={role === currentRole || disabled || updatingRole !== null}
                 style={{
                   width: "100%",
                   padding: "10px 16px",
@@ -114,19 +117,20 @@ export default function RoleSelector({
                   textAlign: "left",
                   fontSize: 14,
                   color: "#111827",
-                  cursor: "pointer",
+                  cursor: role === currentRole || disabled || updatingRole !== null ? "default" : "pointer",
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
                   transition: "background 150ms ease",
+                  opacity: disabled || updatingRole !== null ? 0.6 : 1,
                 }}
                 onMouseEnter={(e) => {
-                  if (role !== currentRole) {
+                  if (role !== currentRole && !disabled && updatingRole === null) {
                     e.currentTarget.style.background = "#f9fafb";
                   }
                 }}
                 onMouseLeave={(e) => {
-                  if (role !== currentRole) {
+                  if (role !== currentRole && !disabled && updatingRole === null) {
                     e.currentTarget.style.background = "white";
                   }
                 }}

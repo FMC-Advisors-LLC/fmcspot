@@ -1,4 +1,6 @@
-export function getAuthHeaders(): Record<string, string> {
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
+/**
+ * API utilities — re-exported from api-config for backward compatibility
+ * @deprecated Use imports from @/lib/api-config instead
+ */
+
+export { getAuthHeaders, getApiUrl, API_CONFIG } from "./api-config";
