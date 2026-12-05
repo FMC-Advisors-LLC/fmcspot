@@ -115,7 +115,23 @@ function NotesPage() {
       ) : (
         <div style={{ display: "grid", gap: 16 }}>
           {notes.map((note) => (
-            <div key={note.id} className="card">
+            <div
+              key={note.id}
+              className="card"
+              style={{
+                padding: 20,
+                cursor: "default",
+                transition: "all 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "translateY(-2px)";
+                e.currentTarget.style.boxShadow = "0 4px 6px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.04)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "0 1px 2px rgba(0, 0, 0, 0.04)";
+              }}
+            >
               <div className="flex items-start justify-between mb-4">
                 <div style={{ flex: 1 }}>
                   <h3 style={{ fontSize: 16, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>
@@ -133,6 +149,11 @@ function NotesPage() {
                       setShowModal(true);
                     }}
                     aria-label="Edit note"
+                    style={{
+                      padding: 6,
+                      minWidth: 32,
+                      height: 32,
+                    }}
                   >
                     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M10 2l2 2-7 7H3v-2l7-7z" />
@@ -142,7 +163,12 @@ function NotesPage() {
                     className="btn btn-ghost btn-sm"
                     onClick={() => handleDelete(note.id)}
                     aria-label="Delete note"
-                    style={{ color: "var(--error)" }}
+                    style={{
+                      color: "var(--error)",
+                      padding: 6,
+                      minWidth: 32,
+                      height: 32,
+                    }}
                   >
                     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M3 4h8M5 4V3a1 1 0 011-1h2a1 1 0 011 1v1M4 4v7a1 1 0 001 1h4a1 1 0 001-1V4" />
@@ -150,15 +176,61 @@ function NotesPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex gap-3" style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                <span>{new Date(note.createdAt).toLocaleDateString()}</span>
+              <div
+                className="flex items-center gap-3"
+                style={{
+                  fontSize: 13,
+                  color: "var(--text-muted)",
+                  paddingTop: 12,
+                  borderTop: "1px solid var(--border-light)",
+                }}
+              >
+                <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <rect x="2" y="3" width="10" height="9" rx="1" />
+                    <path d="M2 6h10M5 1v3M9 1v3" />
+                  </svg>
+                  {new Date(note.createdAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </span>
                 {note.contact && (
-                  <span>
-                    • {note.contact.firstName} {note.contact.lastName}
-                  </span>
+                  <>
+                    <span style={{ color: "var(--border)" }}>•</span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <circle cx="7" cy="4" r="2.5" />
+                        <path d="M2.5 12c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4" />
+                      </svg>
+                      {note.contact.firstName} {note.contact.lastName}
+                    </span>
+                  </>
                 )}
-                {note.company && <span>• {note.company.name}</span>}
-                {note.deal && <span>• {note.deal.title}</span>}
+                {note.company && (
+                  <>
+                    <span style={{ color: "var(--border)" }}>•</span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <rect x="2" y="4" width="10" height="8" rx="1" />
+                        <path d="M5 4V2h4v2" />
+                      </svg>
+                      {note.company.name}
+                    </span>
+                  </>
+                )}
+                {note.deal && (
+                  <>
+                    <span style={{ color: "var(--border)" }}>•</span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M7 1v12M4 4l3-3 3 3M4 10l3 3 3-3" />
+                      </svg>
+                      {note.deal.title}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           ))}
