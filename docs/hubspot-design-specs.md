@@ -480,3 +480,103 @@ This document reverse-engineers HubSpot's design patterns and provides specs for
 3. Build components incrementally
 4. Test each page as it's updated
 5. Deploy and verify in browser
+---
+
+## 11. Role-Based Access Control (RBAC)
+
+### HubSpot Pattern
+- **Role badges** next to user names (Super Admin, Admin, User, Read-Only)
+- **Admin-only sections** hidden or disabled for non-admin users
+- **Permission prompts** when accessing restricted features
+- **Role selector** in user management (admin only)
+- **Audit log** of role changes
+
+### FMCSpot Implementation
+
+#### User Roles
+1. **Super Admin** — Full access to all settings, users, billing, integrations
+2. **Admin** — Can manage users, contacts, companies, deals, but not billing or system settings
+3. **User** — Can view and edit their own records, but not others'
+4. **Read-Only** — Can only view records, cannot edit
+
+#### Permission Scopes
+- `users.view`, `users.create`, `users.edit`, `users.delete`
+- `contacts.view`, `contacts.create`, `contacts.edit`, `contacts.delete`
+- `companies.view`, `companies.create`, `companies.edit`, `companies.delete`
+- `deals.view`, `deals.create`, `deals.edit`, `deals.delete`
+- `settings.view`, `settings.edit`
+- `billing.view`, `billing.edit`
+- `reports.view`
+
+#### UI Patterns
+
+##### 1. Role Badge
+```tsx
+<span className={`badge badge-${role.toLowerCase()}`}>
+  {role.replace('_', ' ')}
+</span>
+```
+
+##### 2. Admin-Only Sections
+```tsx
+{hasPermission('settings.edit') && (
+  <SettingsSection />
+)}
+```
+
+##### 3. Permission Prompts
+```tsx
+{!hasPermission('users.create') && (
+  <PermissionPrompt 
+    permission="users.create"
+    message="You need admin access to invite users"
+  />
+)}
+```
+
+##### 4. Role Selector (Admin Only)
+```tsx
+{hasPermission('users.edit') && (
+  <RoleSelector 
+    userId={user.id}
+    currentRole={user.role}
+    onRoleChange={handleRoleChange}
+  />
+)}
+```
+
+#### Design Tokens
+- **Role badge colors:**
+  - Super Admin: Red (#ef4444)
+  - Admin: Orange (#f59e0b)
+  - User: Blue (#3b82f6)
+  - Read-Only: Gray (#6b7280)
+
+#### Components
+- `RoleBadge` — displays user role with color
+- `PermissionPrompt` — shows message when access denied
+- `RoleSelector` — dropdown to change user role (admin only)
+- `UserList` — list of users with role column
+- `AuditLog` — log of role changes
+
+#### Backend Middleware
+```typescript
+function requirePermission(permission: string) {
+  return async (request, reply) => {
+    const user = request.user;
+    if (!user.permissions.includes(permission)) {
+      return reply.code(403).send({ 
+        error: 'Insufficient permissions',
+        required: permission 
+      });
+    }
+  };
+}
+```
+
+### Implementation Priority
+**P2** — Important for multi-user environments and security.
+
+### Related Issues
+- #48: Feature: Role-Based Access Control (RBAC)
+- #47: Phase 4: Settings & Guide pages
