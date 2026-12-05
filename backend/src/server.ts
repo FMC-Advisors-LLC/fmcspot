@@ -16,6 +16,12 @@ import { registerTasksRoutes } from "./modules/tasks/taskRoutes.js";
 import { registerNotesRoutes } from "./modules/notes/notesRoutes.js";
 import { registerAuthRoutes } from "./modules/auth/authRoutes.js";
 import { registerFilesRoutes } from "./modules/files/filesRoutes.js";
+import { registerEmailRoutes } from "./modules/email/emailRoutes.js";
+import { registerAIRoutes } from "./modules/ai/aiRoutes.js";
+import { registerSearchRoutes } from "./modules/search/searchRoutes.js";
+import { registerBulkRoutes } from "./modules/bulk/bulkRoutes.js";
+import { registerExportImportRoutes } from "./modules/export-import/exportImportRoutes.js";
+import { registerDashboardRoutes } from "./modules/dashboard/dashboardRoutes.js";
 import multipart from "@fastify/multipart";
 
 // Prisma client
@@ -129,6 +135,12 @@ async function registerRoutes() {
   await registerTasksRoutes(app);
   await registerNotesRoutes(app);
   await registerFilesRoutes(app);
+  await registerEmailRoutes(app);
+  await registerAIRoutes(app);
+  await registerSearchRoutes(app);
+  await registerBulkRoutes(app);
+  await registerExportImportRoutes(app);
+  await registerDashboardRoutes(app);
 
   app.get("/health", async () => ({ status: "ok", timestamp: new Date().toISOString() }));
 }

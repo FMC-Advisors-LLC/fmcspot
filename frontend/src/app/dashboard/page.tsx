@@ -30,11 +30,17 @@ function DashboardPage() {
       fetch("/api/tasks", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
     ])
       .then(([contacts, companies, deals, tasks]) => {
+        // Handle API response format: {data: [...]} or direct array
+        const contactCount = Array.isArray(contacts) ? contacts.length : (contacts.data?.length || contacts.total || 0);
+        const companyCount = Array.isArray(companies) ? companies.length : (companies.data?.length || companies.total || 0);
+        const dealCount = Array.isArray(deals) ? deals.length : (deals.data?.length || deals.total || 0);
+        const taskCount = Array.isArray(tasks) ? tasks.length : (tasks.data?.length || tasks.total || 0);
+        
         setStats({
-          contacts: Array.isArray(contacts) ? contacts.length : 0,
-          companies: Array.isArray(companies) ? companies.length : 0,
-          deals: Array.isArray(deals) ? deals.length : 0,
-          tasks: Array.isArray(tasks) ? tasks.length : 0,
+          contacts: contactCount,
+          companies: companyCount,
+          deals: dealCount,
+          tasks: taskCount,
         });
       })
       .catch(() => {})

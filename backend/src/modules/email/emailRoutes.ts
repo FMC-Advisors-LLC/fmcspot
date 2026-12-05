@@ -1,5 +1,5 @@
 import { FastifyInstance } from "fastify";
-import { prisma } from "../lib/prisma";
+import { prisma } from "../../lib/prisma";
 import {
   getAuthUrl,
   exchangeCodeForToken,
@@ -10,9 +10,8 @@ import {
   getMailFolders,
   getFolderMessages,
   markMessageAsRead,
-  deleteMessage,
   searchMessages,
-} from "../lib/email";
+} from "../../lib/outlook-email";
 import crypto from "node:crypto";
 
 export async function registerEmailRoutes(app: FastifyInstance) {
@@ -35,7 +34,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.get("/api/email/auth/initiate", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }
@@ -104,7 +103,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.get("/api/email/accounts", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }
@@ -133,7 +132,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.get("/api/email/inbox", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }
@@ -183,7 +182,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.post("/api/email/send", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }
@@ -237,7 +236,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.get("/api/email/folders", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }
@@ -284,7 +283,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.get("/api/email/folders/:folderId/messages", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }
@@ -335,7 +334,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.patch("/api/email/messages/:messageId", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }
@@ -383,7 +382,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.delete("/api/email/messages/:messageId", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }
@@ -431,7 +430,7 @@ export async function registerEmailRoutes(app: FastifyInstance) {
    */
   app.get("/api/email/search", async (request: any, reply: any) => {
     try {
-      const userId = request.user?.id;
+      const userId = request.user?.sub;
       if (!userId) {
         return reply.code(401).send({ error: "Unauthorized" });
       }

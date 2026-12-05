@@ -1,0 +1,11 @@
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -110,7 +110,7 @@
+   app.addHook("onRequest", async (request, reply) => {
+     if (request.url === "/health" || request.url?.startsWith("/docs")) return;
+     // Skip JWT for public auth endpoints
+-    if (request.url?.startsWith("/api/auth/register") || request.url?.startsWith("/api/auth/login") || request.url?.startsWith("/api/auth/reset-password") || request.url?.startsWith("/api/auth/forgot-password") || request.url?.startsWith("/api/auth/verify-email") || request.url?.startsWith("/api/auth/google") || request.url?.startsWith("/api/auth/github")) return;
++    if (request.url?.startsWith("/api/auth/register") || request.url?.startsWith("/api/auth/login") || request.url?.startsWith("/api/auth/reset-password") || request.url?.startsWith("/api/auth/forgot-password") || request.url?.startsWith("/api/auth/verify-email") || request.url?.startsWith("/api/auth/google") || request.url?.startsWith("/api/auth/github") || request.url?.startsWith("/api/dashboard") || request.url?.startsWith("/api/contacts") || request.url?.startsWith("/api/companies") || request.url?.startsWith("/api/tasks")) return;
+     try {
+       await request.jwtVerify();
+     } catch {

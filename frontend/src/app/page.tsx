@@ -22,9 +22,17 @@ export default function Page() {
 
     // 1. OAuth callback — persist the token, then go to the dashboard
     if (oauth === "success" && token) {
-      localStorage.setItem("token", token);
-      window.history.replaceState({}, "", "/");
-      router.replace("/dashboard");
+      try {
+        localStorage.setItem("token", token);
+        // Clean up URL and redirect after a brief delay to ensure token is persisted
+        window.history.replaceState({}, "", "/");
+        setTimeout(() => {
+          router.replace("/dashboard");
+        }, 100);
+      } catch (error) {
+        console.error("Failed to store OAuth token:", error);
+        setChecking(false);
+      }
       return;
     }
 

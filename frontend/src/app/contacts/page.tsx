@@ -137,6 +137,7 @@ function LoadingSkeleton() {
 function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -148,17 +149,41 @@ function ContactsPage() {
 
   const loadContacts = useCallback(async () => {
     setLoading(true);
+    setError(null);
     let url = `/api/contacts?page=${page}&limit=20`;
     if (search) url += `&search=${encodeURIComponent(search)}`;
     if (statusFilter) url += `&status=${statusFilter}`;
 
     try {
       const res = await fetch(url, { headers: getAuthHeaders() });
+      
+      // Handle 401 Unauthorized - user not logged in
+      if (res.status === 401) {
+        console.error("Unauthorized - please log in");
+        setError("Please log in to view your contacts");
+        setContacts([]);
+        setTotalPages(1);
+        setTotalCount(0);
+        setLoading(false);
+        
+        // Redirect to login after 3 seconds
+        setTimeout(() => {
+          window.location.href = "/login";
+        }, 3000);
+        return;
+      }
+      
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      }
+      
       const data = await res.json();
-      setContacts(data.contacts || []);
-      setTotalPages(data.totalPages || 1);
-      setTotalCount(data.totalCount || data.contacts?.length || 0);
-    } catch {
+      setContacts(data.data || []);
+      setTotalPages(data.pagination?.totalPages || 1);
+      setTotalCount(data.pagination?.total || data.data?.length || 0);
+    } catch (error: any) {
+      console.error("Failed to load contacts:", error);
+      setError(error.message || "Failed to load contacts");
       setContacts([]);
       setTotalPages(1);
       setTotalCount(0);
@@ -354,8 +379,32 @@ function ContactsPage() {
         </div>
       )}
 
+      {/* ─── Error Message ────────────────────────────────── */}
+      {error && (
+        <div className="card" style={{ marginBottom: 16, borderColor: "#ef4444", backgroundColor: "#fef2f2" }}>
+          <div style={{ padding: 16 }}>
+            <div style={{ color: "#dc2626", fontWeight: 600, marginBottom: 8 }}>
+              ⚠️ Error
+            </div>
+            <div style={{ color: "#7f1d1d", marginBottom: 12 }}>
+              {error}
+            </div>
+            {error.includes("log in") && (
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  window.location.href = "/login";
+                }}
+              >
+                Go to Login
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ─── Table / Empty State ──────────────────────────── */}
-      {contacts.length === 0 ? (
+      {contacts.length === 0 && !error ? (
         <div className="card">
           <div className="empty-state">
             <div className="empty-state-icon">👥</div>

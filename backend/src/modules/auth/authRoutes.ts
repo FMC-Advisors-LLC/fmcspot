@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import crypto from "node:crypto";
-import { sendVerificationEmail, sendPasswordResetEmail } from "../../lib/email.js";
+import { sendVerificationEmail, sendPasswordResetEmail } from "../../lib/auth-email.js";
 
 // ─── Rate Limiter (in-memory, replace with Redis in prod) ──────────────
 
