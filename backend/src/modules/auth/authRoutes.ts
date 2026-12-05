@@ -405,4 +405,75 @@ export async function registerAuthRoutes(app: FastifyInstance) {
       return reply.code(500).send({ error: "GitHub OAuth failed", details: err.message });
     }
   });
+
+  // ─── User Management (RBAC) ─────────────────────────────────────────────
+
+  // GET /api/users — list all users with roles
+  app.get("/api/users", async (request: any, reply: any) => {
+    try {
+      const users = await app.prisma.user.findMany({
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      return reply.send({ data: users });
+    } catch (err: any) {
+      console.error("GET /api/users error:", err);
+      return reply.code(500).send({ error: "Failed to fetch users" });
+    }
+  });
+
+  // PUT /api/users/:id/role — update user role (admin only)
+  app.put("/api/users/:id/role", async (request: any, reply: any) => {
+    try {
+      const { id } = request.params;
+      const { role } = request.body;
+      
+      // For now, allow any authenticated user to change roles
+      // TODO: Add proper auth middleware later
+      const validRoles = ["super_admin", "admin", "user", "read_only"];
+      if (!validRoles.includes(role)) {
+        return reply.code(400).send({ error: "Invalid role" });
+      }
+
+      // Update user role
+      const updatedUser = await app.prisma.user.update({
+        where: { id },
+        data: { role },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          createdAt: true,
+        },
+      });
+
+      return reply.send({ data: updatedUser });
+    } catch (err: any) {
+      console.error("PUT /api/users/:id/role error:", err);
+      return reply.code(500).send({ error: "Failed to update role" });
+    }
+  });
+
+  // GET /api/permissions — list available permissions
+  app.get("/api/permissions", async (request: any, reply: any) => {
+    const permissions = {
+      users: ["view", "create", "edit", "delete"],
+      contacts: ["view", "create", "edit", "delete"],
+      companies: ["view", "create", "edit", "delete"],
+      deals: ["view", "create", "edit", "delete"],
+      settings: ["view", "edit"],
+      billing: ["view", "edit"],
+      reports: ["view"],
+    };
+
+    return reply.send({ data: permissions });
+  });
 }

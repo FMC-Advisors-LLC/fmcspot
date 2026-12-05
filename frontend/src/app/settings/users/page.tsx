@@ -81,13 +81,26 @@ function UserManagementPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
-          User Management
-        </h1>
-        <p style={{ fontSize: 15, color: "var(--text-secondary)" }}>
-          Manage user roles and permissions
-        </p>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
+            User Management
+          </h1>
+          <p style={{ fontSize: 15, color: "var(--text-secondary)" }}>
+            Manage user roles and permissions
+          </p>
+        </div>
+        <button
+          className="btn btn-secondary"
+          onClick={loadData}
+          style={{ display: "flex", alignItems: "center", gap: 8 }}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M14 8A6 6 0 112 8a6 6 0 0112 0z" />
+            <path d="M14 2v4h-4" />
+          </svg>
+          Refresh
+        </button>
       </div>
 
       {!canEditRoles && (
