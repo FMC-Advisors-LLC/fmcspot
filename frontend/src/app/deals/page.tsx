@@ -89,18 +89,23 @@ function DealsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      {/* ── Page Header ─────────────────────────────────────── */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
+          <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text)", marginBottom: 4, lineHeight: 1.2 }}>
             Deals
           </h1>
-          <p style={{ fontSize: 15, color: "var(--text-secondary)" }}>
+          <p style={{ fontSize: 15, color: "var(--text-secondary)", margin: 0 }}>
             Track your sales pipeline
           </p>
         </div>
         {currentPipeline && (
-          <button className="btn btn-primary" onClick={() => setShowModal(true)}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <button
+            className="btn btn-primary"
+            onClick={() => setShowModal(true)}
+            style={{ display: "flex", alignItems: "center", gap: 6 }}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M8 3v10M3 8h10" />
             </svg>
             New Deal
@@ -109,6 +114,7 @@ function DealsPage() {
       </div>
 
       {pipelines.length === 0 ? (
+        /* ── Empty State: No Pipelines ──────────────────────── */
         <div className="card">
           <div className="empty-state">
             <div className="empty-state-icon">💼</div>
@@ -123,16 +129,17 @@ function DealsPage() {
         </div>
       ) : (
         <>
-          <div className="card mb-6">
-            <div className="flex gap-3 items-center">
-              <label style={{ fontSize: 14, fontWeight: 500, color: "var(--text)" }}>
+          {/* ── Pipeline Selector ────────────────────────────── */}
+          <div className="card" style={{ marginBottom: 24, padding: "16px 20px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <label style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", whiteSpace: "nowrap" }}>
                 Pipeline:
               </label>
               <select
                 className="input-field"
                 value={selectedPipeline}
                 onChange={(e) => setSelectedPipeline(e.target.value)}
-                style={{ width: 240 }}
+                style={{ width: 260, cursor: "pointer" }}
               >
                 {pipelines.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -143,26 +150,52 @@ function DealsPage() {
             </div>
           </div>
 
+          {/* ── Kanban Board ─────────────────────────────────── */}
           {currentPipeline && (
             <div className="kanban-board">
-              {currentPipeline.stages.map((stage) => {
+              {currentPipeline.stages.map((stage, stageIndex) => {
                 const deals = dealsByStage[stage.name] || [];
+                const stageColors = [
+                  "var(--info)",
+                  "var(--accent)",
+                  "var(--warning)",
+                  "var(--success)",
+                  "#8b5cf6",
+                  "#ec4899",
+                ];
+                const stageColor = stageColors[stageIndex % stageColors.length];
+
                 return (
                   <div key={stage.id} className="kanban-column">
+                    {/* Column Header */}
                     <div className="kanban-column-header">
-                      <div className="kanban-column-title">{stage.name}</div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: "50%",
+                            background: stageColor,
+                            flexShrink: 0,
+                          }}
+                        />
+                        <div className="kanban-column-title">{stage.name}</div>
+                      </div>
                       <div className="kanban-column-count">{deals.length}</div>
                     </div>
+
+                    {/* Column Body */}
                     <div className="kanban-column-body">
                       {deals.length === 0 ? (
                         <div
                           style={{
-                            padding: 24,
+                            padding: "32px 16px",
                             textAlign: "center",
                             color: "var(--text-muted)",
                             fontSize: 13,
                           }}
                         >
+                          <div style={{ fontSize: 24, marginBottom: 8, opacity: 0.4 }}>📋</div>
                           No deals
                         </div>
                       ) : (
@@ -170,14 +203,33 @@ function DealsPage() {
                           <Link
                             key={deal.id}
                             href={`/deals/${deal.id}`}
-                            style={{ textDecoration: "none" }}
+                            style={{ textDecoration: "none", display: "block" }}
                           >
-                            <div className="kanban-card">
-                              <div style={{ fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>
+                            <div
+                              className="kanban-card"
+                              style={{
+                                borderLeft: `3px solid ${stageColor}`,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  fontWeight: 600,
+                                  color: "var(--text)",
+                                  fontSize: 14,
+                                  marginBottom: 8,
+                                  lineHeight: 1.4,
+                                }}
+                              >
                                 {deal.title}
                               </div>
-                              {deal.amount && (
-                                <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+                              {deal.amount != null && Number(deal.amount) > 0 && (
+                                <div
+                                  style={{
+                                    fontSize: 15,
+                                    fontWeight: 600,
+                                    color: "var(--accent)",
+                                  }}
+                                >
                                   ${Number(deal.amount).toLocaleString()}
                                 </div>
                               )}
@@ -194,6 +246,7 @@ function DealsPage() {
         </>
       )}
 
+      {/* ── New Deal Modal ─────────────────────────────────── */}
       {showModal && currentPipeline && (
         <DealModal
           pipeline={currentPipeline}
@@ -223,7 +276,30 @@ function DealModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <h2 style={{ margin: "0 0 24px", fontSize: 20, fontWeight: 600 }}>New Deal</h2>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: "var(--text)" }}>
+            New Deal
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: "var(--text-muted)",
+              padding: 4,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "var(--radius-sm)",
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M15 5L5 15M5 5l10 10" />
+            </svg>
+          </button>
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -238,6 +314,7 @@ function DealModal({
             <input
               required
               className="input-field"
+              placeholder="e.g. Website Redesign Project"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
@@ -261,6 +338,7 @@ function DealModal({
                 className="input-field"
                 value={form.stageId}
                 onChange={(e) => setForm({ ...form, stageId: e.target.value })}
+                style={{ cursor: "pointer" }}
               >
                 {pipeline.stages.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -270,12 +348,12 @@ function DealModal({
               </select>
             </div>
           </div>
-          <div className="flex gap-3" style={{ justifyContent: "flex-end", marginTop: 24 }}>
+          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 24 }}>
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary">
-              Save
+              Save Deal
             </button>
           </div>
         </form>
