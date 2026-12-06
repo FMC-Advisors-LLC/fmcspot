@@ -1,0 +1,135 @@
+[
+  {
+    "id": "321688736479",
+    "properties": {
+      "amount": "100000",
+      "closedate": "2026-07-07T19:11:32.216Z",
+      "createdate": "2026-04-21T19:08:30.133Z",
+      "dealname": "Test",
+      "dealstage": "decisionmakerboughtin",
+      "description": null,
+      "hs_lastmodifieddate": "2026-07-18T06:46:22.014Z",
+      "hs_object_id": "321688736479",
+      "hubspot_owner_id": "639278",
+      "pipeline": "default"
+    },
+    "createdAt": "2026-04-21T19:08:30.133Z",
+    "updatedAt": "2026-07-18T06:46:22.014Z",
+    "archived": false,
+    "url": "https://app-na2.hubspot.com/contacts/245013393/record/0-3/321688736479"
+  },
+  {
+    "id": "343946949311",
+    "properties": {
+      "amount": null,
+      "closedate": "2026-12-31T16:24:39.351Z",
+      "createdate": "2026-08-26T15:24:53.590Z",
+      "dealname": "Tushees ",
+      "dealstage": "4209499835",
+      "description": null,
+      "hs_lastmodifieddate": "2026-11-28T13:47:55.624Z",
+      "hs_object_id": "343946949311",
+      "hubspot_owner_id": "163636901",
+      "pipeline": "2524202695"
+    },
+    "createdAt": "2026-08-26T15:24:53.590Z",
+    "updatedAt": "2026-11-28T13:47:55.624Z",
+    "archived": false,
+    "url": "https://app-na2.hubspot.com/contacts/245013393/record/0-3/343946949311"
+  },
+  {
+    "id": "343963046604",
+    "properties": {
+      "amount": null,
+      "closedate": "2026-12-31T16:25:25.577Z",
+      "createdate": "2026-08-26T15:25:49.404Z",
+      "dealname": "Arrow Portables",
+      "dealstage": "4209499837",
+      "description": null,
+      "hs_lastmodifieddate": "2026-11-28T15:06:46.598Z",
+      "hs_object_id": "343963046604",
+      "hubspot_owner_id": "163636901",
+      "pipeline": "2524202695"
+    },
+    "createdAt": "2026-08-26T15:25:49.404Z",
+    "updatedAt": "2026-11-28T15:06:46.598Z",
+    "archived": false,
+    "url": "https://app-na2.hubspot.com/contacts/245013393/record/0-3/343963046604"
+  },
+  {
+    "id": "344148770506",
+    "properties": {
+      "amount": null,
+      "closedate": "2026-09-30T15:23:13.292Z",
+      "createdate": "2026-08-26T15:23:30.177Z",
+      "dealname": "Arrington Disposal",
+      "dealstage": "4209499836",
+      "description": null,
+      "hs_lastmodifieddate": "2026-11-28T13:47:46.542Z",
+      "hs_object_id": "344148770506",
+      "hubspot_owner_id": "163636901",
+      "pipeline": "2524202695"
+    },
+    "createdAt": "2026-08-26T15:23:30.177Z",
+    "updatedAt": "2026-11-28T13:47:46.542Z",
+    "archived": false,
+    "url": "https://app-na2.hubspot.com/contacts/245013393/record/0-3/344148770506"
+  },
+  {
+    "id": "344316927715",
+    "properties": {
+      "amount": null,
+      "closedate": "2026-10-02T14:07:00.297Z",
+      "createdate": "2026-08-26T15:22:17.647Z",
+      "dealname": "Blue Moon",
+      "dealstage": "4209499840",
+      "description": null,
+      "hs_lastmodifieddate": "2026-10-02T14:07:17.605Z",
+      "hs_object_id": "344316927715",
+      "hubspot_owner_id": "163636901",
+      "pipeline": "2524202695"
+    },
+    "createdAt": "2026-08-26T15:22:17.647Z",
+    "updatedAt": "2026-10-02T14:07:17.605Z",
+    "archived": false,
+    "url": "https://app-na2.hubspot.com/contacts/245013393/record/0-3/344316927715"
+  },
+  {
+    "id": "371950193366",
+    "properties": {
+      "amount": null,
+      "closedate": "2026-11-30T17:01:01.129Z",
+      "createdate": "2026-11-18T17:01:16.326Z",
+      "dealname": "Trident Sanitation - New Deal",
+      "dealstage": "4209499836",
+      "description": null,
+      "hs_lastmodifieddate": "2026-12-05T13:57:41.513Z",
+      "hs_object_id": "371950193366",
+      "hubspot_owner_id": "163636901",
+      "pipeline": "2524202695"
+    },
+    "createdAt": "2026-11-18T17:01:16.326Z",
+    "updatedAt": "2026-12-05T13:57:41.513Z",
+    "archived": false,
+    "url": "https://app-na2.hubspot.com/contacts/245013393/record/0-3/371950193366"
+  },
+  {
+    "id": "371989742314",
+    "properties": {
+      "amount": null,
+      "closedate": "2026-11-30T17:00:28.480Z",
+      "createdate": "2026-11-18T17:00:59.757Z",
+      "dealname": "Dependable Disposal Services - New Deal",
+      "dealstage": "4209499836",
+      "description": null,
+      "hs_lastmodifieddate": "2026-12-05T13:55:54.088Z",
+      "hs_object_id": "371989742314",
+      "hubspot_owner_id": "163636901",
+      "pipeline": "2524202695"
+    },
+    "createdAt": "2026-11-18T17:00:59.757Z",
+    "updatedAt": "2026-12-05T13:55:54.088Z",
+    "archived": false,
+    "url": "https://app-na2.hubspot.com/contacts/245013393/record/0-3/371989742314"
+  }
+]

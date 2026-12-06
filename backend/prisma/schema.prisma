@@ -33,6 +33,10 @@ model User {
   notes                 Note[]
   conversations         Conversation[] @relation("ConversationAssignee")
   passwordResetTokens   PasswordResetToken[]
+  ownedContacts         Contact[]      @relation("ContactOwner")
+  ownedCompanies        Company[]      @relation("CompanyOwner")
+  campaigns             Campaign[]
+  tickets               Ticket[]
   auditLogs             AuditLog[]    @relation("AuditLogActor")
   emailAccounts         EmailAccount[]
 
@@ -90,43 +94,66 @@ model PasswordResetToken {
 // ─── Contacts & Companies (HubSpot Contact/Company) ────
 
 model Contact {
-  id           String   @id @default(uuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  email        String?
-  firstName    String?
-  lastName     String?
-  phone        String?
-  company      String?
-  status       String   @default("active") // active, inactive, lead, customer, prospect
-  properties   Json?                          // flexible key-value (like HubSpot custom props)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                    String   @id @default(uuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email                 String?
+  firstName             String?
+  lastName              String?
+  phone                 String?
+  company               String?
+  status                String   @default("active") // active, inactive, lead, customer, prospect
+  lifecycleStage        String?  // subscriber, lead, marketingqualifiedlead, salesqualifiedlead, opportunity, customer, evangelist, other
+  leadStatus            String?  // new, contacting, qualified, unqualified, other
+  preferredChannels     String?  // email, phone, sms, whatsapp — comma-separated or JSON array
+  favoriteContentTopics String?  // free-text or JSON array of topic tags
+  ownerId               String?  // company owner (User)
+  owner                 User?    @relation("ContactOwner", fields: [ownerId], references: [id])
+  hubspotId             String?  @unique // original HubSpot record ID for migration
+  properties            Json?                          // flexible key-value (like HubSpot custom props)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
-  deals         Deal[]       @relation("DealContacts")
-  tasks         Task[]       @relation("ContactTasks")
-  activities    Activity[]
-  notes         Note[]
-  emails        Email[]
-  conversations Conversation[] @relation("ContactConversations")
-  files         File[]
+  deals          Deal[]          @relation("DealContacts")
+  tasks          Task[]          @relation("ContactTasks")
+  activities     Activity[]
+  notes          Note[]
+  emails         Email[]
+  conversations  Conversation[]  @relation("ContactConversations")
+  files          File[]
   companyContacts CompanyContact[]
+  tickets        Ticket[]
+  campaigns      CampaignContact[]
 
   @@unique([email])
   @@index([status])
+  @@index([lifecycleStage])
+  @@index([leadStatus])
+  @@index([ownerId])
   @@index([createdAt])
 }
 
 model Company {
-  id          String   @id @default(uuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  domain      String?  @unique
-  industry    String?
-  size        String?  // employee count range
-  description String?
-  properties  Json?
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  domain           String?  @unique
+  industry         String?
+  size             String?  // employee count range
+  description      String?
+  city             String?
+  countryRegion    String?
+  phoneNumber      String?
+  lifecycleStage   String?  // subscriber, lead, marketingqualifiedlead, salesqualifiedlead, opportunity, customer, evangelist, other
+  leadStatus       String?  // new, contacting, qualified, unqualified, other
+  ownerId          String?  // company owner (User)
+  owner            User?    @relation("CompanyOwner", fields: [ownerId], references: [id])
+  lastContactedAt  DateTime?
+  lastActivityDate DateTime?
+  hubspotId        String?  @unique // original HubSpot record ID for migration
+  properties       Json?
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -135,9 +162,14 @@ model Company {
   notes       Note[]
   contacts    CompanyContact[]
   files       File[]
+  tickets     Ticket[]
 
   @@index([name])
   @@index([userId])
+  @@index([lifecycleStage])
+  @@index([leadStatus])
+  @@index([ownerId])
+  @@map("Company")
 }
 
 model CompanyContact {
@@ -148,8 +180,12 @@ model CompanyContact {
   contactId String
   role      String?
   isPrimary Boolean  @default(false)
+  associationLabel String? // e.g. "Decision Maker", "Primary Contact"
+  createdAt DateTime @default(now())
 
   @@unique([companyId, contactId])
+  @@index([companyId])
+  @@index([contactId])
 }
 
 // ─── Deals & Pipelines (HubSpot Deal/Pipeline) ─────────
@@ -197,19 +233,22 @@ model Deal {
   contact      Contact?  @relation("DealContacts", fields: [contactId], references: [id])
   companyId    String?
   company      Company?  @relation("DealCompanies", fields: [companyId], references: [id])
-  closedAt     DateTime?
+  closeDate    DateTime? // expected close date
+  closedAt     DateTime? // actual close date
+  hubspotId    String?   @unique // original HubSpot record ID for migration
   properties   Json?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
   tasks        Task[]
   activities   Activity[]
-  
-  @@index([userId])
-}
   emails       Email[]
   files        File[]
+  tickets      Ticket[]
+  campaigns    Campaign[]
+  notes        Note[]
 
+  @@index([userId])
   @@index([stageId])
   @@index([pipelineId])
   @@index([contactId])
@@ -245,6 +284,7 @@ model Task {
 model Activity {
   id          String   @id @default(uuid())
   type        String   // call, email, meeting, note, task_completed, deal_changed, etc.
+  direction   String?  // inbound, outbound — matches HubSpot timeline split
   subject     String
   description String?
   contactId   String?
@@ -259,6 +299,7 @@ model Activity {
   @@index([contactId, createdAt])
   @@index([dealId, createdAt])
   @@index([type])
+  @@index([direction])
 }
 
 // ─── Notes & Documents (HubSpot Notes) ──────────────────
@@ -393,5 +434,70 @@ model AuditLog {
   @@index([targetUserId])
   @@index([action])
   @@index([createdAt])
+}
+
+// ─── Tickets (HubSpot Tickets Object) ─────────────────────
+
+model Ticket {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  status      String   @default("open") // open, closed, resolved
+  priority    String   @default("medium") // low, medium, high, urgent
+  contactId   String?
+  contact     Contact? @relation(fields: [contactId], references: [id])
+  dealId      String?
+  deal        Deal?    @relation(fields: [dealId], references: [id])
+  companyId   String?
+  company     Company? @relation(fields: [companyId], references: [id])
+  hubspotId   String?  @unique
+  properties  Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([contactId])
+  @@index([dealId])
+  @@index([companyId])
+  @@index([userId])
+}
+
+// ─── Campaigns (HubSpot Campaigns Object) ─────────────────
+
+model Campaign {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  type        String?  // email, social, web, content, etc.
+  status      String   @default("active") // active, paused, completed
+  budget      Decimal?
+  startDate   DateTime?
+  endDate     DateTime?
+  hubspotId   String?  @unique
+  properties  Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  contacts    CampaignContact[]
+  deals       Deal[]
+
+  @@index([status])
+  @@index([userId])
+}
+
+model CampaignContact {
+  id          String   @id @default(uuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId   String
+  contact     Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([campaignId, contactId])
+  @@index([campaignId])
+  @@index([contactId])
 }
 

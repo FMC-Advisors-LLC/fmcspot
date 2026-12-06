@@ -18,6 +18,10 @@ interface ContactDetail {
   website?: string;
   company?: string;
   status: string;
+  lifecycleStage?: string;
+  leadStatus?: string;
+  preferredChannels?: string;
+  favoriteContentTopics?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -433,15 +437,59 @@ function ContactDetailPage() {
             <dl style={{ margin: 0, fontSize: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Email</dt>
-                <dd style={{ margin: 0 }}>{contact.email}</dd>
+                <dd style={{ margin: 0 }}>
+                  <a href={`mailto:${contact.email}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
+                    {contact.email}
+                  </a>
+                </dd>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Phone</dt>
-                <dd style={{ margin: 0 }}>{contact.phone || "—"}</dd>
+                <dd style={{ margin: 0 }}>
+                  {contact.phone ? (
+                    <a href={`tel:${contact.phone}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
+                      {contact.phone}
+                    </a>
+                  ) : "—"}
+                </dd>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Company</dt>
                 <dd style={{ margin: 0 }}>{contact.company || "—"}</dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Lifecycle Stage</dt>
+                <dd style={{ margin: 0 }}>
+                  {contact.lifecycleStage ? (
+                    <span className="badge" style={{
+                      backgroundColor: contact.lifecycleStage === 'customer' ? '#e6f9e6' : 
+                                      contact.lifecycleStage === 'lead' ? '#e5f0ff' : '#f5f6fa',
+                      color: contact.lifecycleStage === 'customer' ? '#1a7f37' : 
+                            contact.lifecycleStage === 'lead' ? '#0b5cab' : '#7c98b6',
+                    }}>
+                      {capitalize(contact.lifecycleStage.replace(/([A-Z])/g, ' $1'))}
+                    </span>
+                  ) : "—"}
+                </dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Lead Status</dt>
+                <dd style={{ margin: 0 }}>
+                  {contact.leadStatus ? (
+                    <span className="badge" style={{
+                      backgroundColor: contact.leadStatus === 'qualified' ? '#e6f9e6' : 
+                                      contact.leadStatus === 'new' ? '#e5f0ff' : '#f5f6fa',
+                      color: contact.leadStatus === 'qualified' ? '#1a7f37' : 
+                            contact.leadStatus === 'new' ? '#0b5cab' : '#7c98b6',
+                    }}>
+                      {capitalize(contact.leadStatus)}
+                    </span>
+                  ) : "—"}
+                </dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Preferred Channels</dt>
+                <dd style={{ margin: 0 }}>{contact.preferredChannels || "—"}</dd>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Status</dt>

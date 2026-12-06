@@ -1,335 +1,461 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
-import ErrorBoundary from "@/components/ui/ErrorBoundary";
-import { FormSection, FormField, FormGrid, FormActions, FormError } from "@/components/forms";
 import { getAuthHeaders } from "@/lib/api";
+
+/* ─── Types ─────────────────────────────────────────────────────── */
 
 interface Company {
   id: string;
   name: string;
   domain?: string;
   industry?: string;
-  size?: string;
+  city?: string;
+  countryRegion?: string;
+  phoneNumber?: string;
+  lifecycleStage?: string;
+  leadStatus?: string;
+  lastActivityDate?: string;
+  createdAt: string;
 }
 
-function CompaniesPage() {
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+/* ─── Badge helpers ─────────────────────────────────────────────── */
+
+const LIFECYCLE_COLORS: Record<string, { bg: string; text: string }> = {
+  subscriber: { bg: "#eaf0f6", text: "#7c98b6" },
+  lead: { bg: "#e5f0ff", text: "#0b5cab" },
+  marketingqualifiedlead: { bg: "#e0f5f0", text: "#00a389" },
+  salesqualifiedlead: { bg: "#fff3e0", text: "#d46b08" },
+  opportunity: { bg: "#fff0e6", text: "#c45a00" },
+  customer: { bg: "#e6f9e6", text: "#1a7f37" },
+  evangelist: { bg: "#f3e8ff", text: "#7c3aed" },
+  other: { bg: "#f5f6fa", text: "#7c98b6" },
+};
+
+const LEAD_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
+  new: { bg: "#e5f0ff", text: "#0b5cab" },
+  contacting: { bg: "#fff8e1", text: "#b45309" },
+  qualified: { bg: "#e6f9e6", text: "#1a7f37" },
+  unqualified: { bg: "#f5f6fa", text: "#7c98b6" },
+  other: { bg: "#f5f6fa", text: "#7c98b6" },
+};
+
+function Badge({ value, colors }: { value?: string; colors: Record<string, { bg: string; text: string }> }) {
+  if (!value) return <span style={{ color: "#7c98b6" }}>—</span>;
+  const style = colors[value] || { bg: "#f5f6fa", text: "#7c98b6" };
+  const label = value.replace(/([A-Z])/g, " $1").replace(/^./, s => s.toUpperCase());
+  return (
+    <span style={{
+      display: "inline-block",
+      padding: "2px 8px",
+      borderRadius: 12,
+      fontSize: 12,
+      fontWeight: 500,
+      backgroundColor: style.bg,
+      color: style.text,
+      whiteSpace: "nowrap",
+    }}>
+      {label}
+    </span>
+  );
+}
+
+/* ─── Filter options ────────────────────────────────────────────── */
+
+const LIFECYCLE_OPTIONS = [
+  { value: "", label: "All Lifecycle Stages" },
+  { value: "subscriber", label: "Subscriber" },
+  { value: "lead", label: "Lead" },
+  { value: "marketingqualifiedlead", label: "Marketing Qualified Lead" },
+  { value: "salesqualifiedlead", label: "Sales Qualified Lead" },
+  { value: "opportunity", label: "Opportunity" },
+  { value: "customer", label: "Customer" },
+  { value: "evangelist", label: "Evangelist" },
+  { value: "other", label: "Other" },
+];
+
+const LEAD_STATUS_OPTIONS = [
+  { value: "", label: "All Lead Statuses" },
+  { value: "new", label: "New" },
+  { value: "contacting", label: "Contacting" },
+  { value: "qualified", label: "Qualified" },
+  { value: "unqualified", label: "Unqualified" },
+  { value: "other", label: "Other" },
+];
+
+const SORT_OPTIONS = [
+  { value: "createdAt:desc", label: "Newest first" },
+  { value: "createdAt:asc", label: "Oldest first" },
+  { value: "name:asc", label: "Name A→Z" },
+  { value: "name:desc", label: "Name Z→A" },
+];
+
+/* ─── Main Component ────────────────────────────────────────────── */
+
+export default function CompaniesPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 25, total: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [lifecycleFilter, setLifecycleFilter] = useState("");
+  const [leadStatusFilter, setLeadStatusFilter] = useState("");
+  const [sortBy, setSortBy] = useState("createdAt:desc");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [showModal, setShowModal] = useState(false);
-  const [editingCompany, setEditingCompany] = useState<Company | null>(null);
 
-  useEffect(() => {
-    loadCompanies();
-  }, [page, search]);
-
-  const loadCompanies = async () => {
+  const fetchCompanies = useCallback(async () => {
     setLoading(true);
-    let url = `/api/companies?page=${page}&limit=20`;
-    if (search) url += `&search=${encodeURIComponent(search)}`;
-    const res = await fetch(url, { headers: getAuthHeaders() });
-    const data = await res.json();
-    setCompanies(data.data || []);
-    setTotalPages(data.pagination?.totalPages || 1);
-    setLoading(false);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(pagination.limit),
+        sort: sortBy,
+      });
+      if (search) params.set("search", search);
+      if (lifecycleFilter) params.set("lifecycleStage", lifecycleFilter);
+      if (leadStatusFilter) params.set("leadStatus", leadStatusFilter);
+
+      const res = await fetch(`/api/companies?${params}`, { headers: getAuthHeaders() });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      const data = await res.json();
+      setCompanies(data.data || []);
+      if (data.pagination) setPagination(data.pagination);
+    } catch (err: any) {
+      console.error("Failed to load companies:", err);
+      setError(err.message || "Failed to load companies");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, pagination.limit, search, lifecycleFilter, leadStatusFilter, sortBy]);
+
+  useEffect(() => { fetchCompanies(); }, [fetchCompanies]);
+  useEffect(() => { setPage(1); }, [search, lifecycleFilter, leadStatusFilter, sortBy]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
   };
 
-  const handleSave = async (formData: any) => {
-    const method = editingCompany ? "PUT" : "POST";
-    const url = editingCompany ? `/api/companies/${editingCompany.id}` : "/api/companies";
-
-    await fetch(url, {
-      method,
-      headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify(formData),
-    });
-
-    setShowModal(false);
-    setEditingCompany(null);
-    loadCompanies();
+  const toggleSelectAll = () => {
+    if (selectedIds.size === companies.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(companies.map(c => c.id)));
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this company?")) return;
-    await fetch(`/api/companies/${id}`, {
-      method: "DELETE",
-      headers: getAuthHeaders(),
-    });
-    loadCompanies();
-  };
-
-  if (loading) {
-    return (
-      <div style={{ padding: 48, textAlign: "center", color: "var(--text-secondary)" }}>
-        Loading companies...
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
-            Companies
-          </h1>
-          <p style={{ fontSize: 15, color: "var(--text-secondary)" }}>
-            Manage your company records
-          </p>
-        </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            setEditingCompany(null);
-            setShowModal(true);
-          }}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M8 3v10M3 8h10" />
-          </svg>
-          Add Company
-        </button>
-      </div>
-
-      <div className="card mb-6">
-        <input
-          type="search"
-          className="input-field"
-          placeholder="Search companies..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ width: "100%" }}
-        />
-      </div>
-
-      {companies.length === 0 ? (
-        <div className="card">
-          <div className="empty-state">
-            <div className="empty-state-icon">🏢</div>
-            <div className="empty-state-title">No companies yet</div>
-            <div className="empty-state-description">
-              Add your first company to organize your contacts and deals.
-            </div>
-            <button
-              className="btn btn-primary"
-              onClick={() => {
-                setEditingCompany(null);
-                setShowModal(true);
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path d="M8 3v10M3 8h10" />
-              </svg>
-              Add Company
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="table-container">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Domain</th>
-                <th>Industry</th>
-                <th>Size</th>
-                <th style={{ width: 120 }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {companies.map((company) => (
-                <tr key={company.id}>
-                  <td>
-                    <Link
-                      href={`/companies/${company.id}`}
-                      style={{ color: "var(--text)", textDecoration: "none", fontWeight: 500 }}
-                    >
-                      {company.name}
-                    </Link>
-                  </td>
-                  <td style={{ color: "var(--text-secondary)" }}>{company.domain || "—"}</td>
-                  <td style={{ color: "var(--text-secondary)" }}>{company.industry || "—"}</td>
-                  <td style={{ color: "var(--text-secondary)" }}>{company.size || "—"}</td>
-                  <td>
-                    <div className="flex gap-2">
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => {
-                          setEditingCompany(company);
-                          setShowModal(true);
-                        }}
-                        aria-label="Edit company"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <path d="M10 2l2 2-7 7H3v-2l7-7z" />
-                        </svg>
-                      </button>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => handleDelete(company.id)}
-                        aria-label="Delete company"
-                        style={{ color: "var(--error)" }}
-                      >
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <path d="M3 4h8M5 4V3a1 1 0 011-1h2a1 1 0 011 1v1M4 4v7a1 1 0 001 1h4a1 1 0 001-1V4" />
-                        </svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {totalPages > 1 && (
-        <div className="pagination">
-          <button className="page-btn" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            Previous
-          </button>
-          <span style={{ padding: "8px 16px", color: "var(--text-secondary)" }}>
-            Page {page} of {totalPages}
-          </span>
-          <button
-            className="page-btn"
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </button>
-        </div>
-      )}
-
-      {showModal && (
-        <CompanyModal
-          company={editingCompany}
-          onClose={() => {
-            setShowModal(false);
-            setEditingCompany(null);
-          }}
-          onSave={handleSave}
-        />
-      )}
-    </div>
-  );
-}
-
-function CompanyModal({
-  company,
-  onClose,
-  onSave,
-}: {
-  company: any;
-  onClose: () => void;
-  onSave: (data: any) => void;
-}) {
-  const [form, setForm] = useState({
-    name: company?.name || "",
-    domain: company?.domain || "",
-    industry: company?.industry || "",
-    size: company?.size || "",
-  });
-  const [error, setError] = useState("");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name.trim()) {
-      setError("Company name is required");
-      return;
+    try {
+      const res = await fetch(`/api/companies/${id}`, { method: "DELETE", headers: getAuthHeaders() });
+      if (!res.ok) throw new Error("Failed to delete");
+      setCompanies(prev => prev.filter(c => c.id !== id));
+      setSelectedIds(prev => { const n = new Set(prev); n.delete(id); return n; });
+    } catch (err: any) {
+      alert(err.message);
     }
-    onSave(form);
   };
 
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 600 }}>
-        <h2 style={{ margin: "0 0 24px", fontSize: 20, fontWeight: 600 }}>
-          {company ? "Edit Company" : "New Company"}
-        </h2>
+  const handleBulkDelete = async () => {
+    if (!confirm(`Delete ${selectedIds.size} companies?`)) return;
+    for (const id of selectedIds) {
+      await fetch(`/api/companies/${id}`, { method: "DELETE", headers: getAuthHeaders() });
+    }
+    setSelectedIds(new Set());
+    fetchCompanies();
+  };
 
-        {error && <FormError message={error} onDismiss={() => setError("")} />}
+  const formatDate = (d?: string) => {
+    if (!d) return "—";
+    return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
 
-        <form onSubmit={handleSubmit}>
-          <FormSection title="Company Information" description="Basic company details">
-            <FormGrid columns={1}>
-              <FormField
-                label="Company Name"
-                name="name"
-                type="text"
-                value={form.name}
-                onChange={(value) => setForm({ ...form, name: value })}
-                placeholder="Enter company name"
-                required
-                helpText="The official name of the company"
-              />
-            </FormGrid>
-          </FormSection>
-
-          <FormSection title="Details" description="Additional company information">
-            <FormGrid columns={2}>
-              <FormField
-                label="Domain"
-                name="domain"
-                type="url"
-                value={form.domain}
-                onChange={(value) => setForm({ ...form, domain: value })}
-                placeholder="acme.com"
-                helpText="Company website domain"
-              />
-              <FormField
-                label="Industry"
-                name="industry"
-                type="text"
-                value={form.industry}
-                onChange={(value) => setForm({ ...form, industry: value })}
-                placeholder="Technology, Healthcare, etc."
-              />
-            </FormGrid>
-            <FormGrid columns={1}>
-              <FormField
-                label="Company Size"
-                name="size"
-                type="select"
-                value={form.size}
-                onChange={(value) => setForm({ ...form, size: value })}
-                options={[
-                  { value: "", label: "Not set" },
-                  { value: "1-10", label: "1-10 employees" },
-                  { value: "11-50", label: "11-50 employees" },
-                  { value: "51-200", label: "51-200 employees" },
-                  { value: "201-500", label: "201-500 employees" },
-                  { value: "500+", label: "500+ employees" },
-                ]}
-              />
-            </FormGrid>
-          </FormSection>
-
-          <FormActions>
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="btn btn-primary">
-              {company ? "Save Changes" : "Create Company"}
-            </button>
-          </FormActions>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-export default function Page() {
   return (
     <AppLayout>
-      <ErrorBoundary>
-        <CompaniesPage />
-      </ErrorBoundary>
+      <div style={{ padding: "24px", maxWidth: 1400, margin: "0 auto" }}>
+        {/* ─── Header ─────────────────────────────────────────── */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+          <h1 style={{ fontSize: 24, fontWeight: 700, color: "#33475b", margin: 0 }}>Companies</h1>
+          <Link
+            href="/companies/new"
+            style={{
+              padding: "8px 16px",
+              backgroundColor: "#ff7a59",
+              color: "#fff",
+              borderRadius: 6,
+              textDecoration: "none",
+              fontWeight: 600,
+              fontSize: 14,
+            }}
+          >
+            + Create company
+          </Link>
+        </div>
+
+        {/* ─── Toolbar ────────────────────────────────────────── */}
+        <div style={{
+          display: "flex",
+          gap: 12,
+          alignItems: "center",
+          flexWrap: "wrap",
+          marginBottom: 16,
+          padding: "12px 16px",
+          backgroundColor: "#fff",
+          borderRadius: 8,
+          border: "1px solid #eaf0f6",
+        }}>
+          {/* Search */}
+          <div style={{ position: "relative", flex: "1 1 200px", minWidth: 180 }}>
+            <input
+              type="text"
+              placeholder="Search companies..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "8px 12px 8px 36px",
+                border: "1px solid #cbd6e2",
+                borderRadius: 6,
+                fontSize: 14,
+                outline: "none",
+              }}
+            />
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ position: "absolute", left: 10, top: 10 }}>
+              <circle cx="7" cy="7" r="4.5" stroke="#7c98b6" strokeWidth="1.5" />
+              <path d="M10.5 10.5L14 14" stroke="#7c98b6" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </div>
+
+          {/* Lifecycle filter */}
+          <select
+            value={lifecycleFilter}
+            onChange={e => setLifecycleFilter(e.target.value)}
+            style={{ padding: "8px 12px", border: "1px solid #cbd6e2", borderRadius: 6, fontSize: 14, color: "#33475b", backgroundColor: "#fff" }}
+          >
+            {LIFECYCLE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+
+          {/* Lead status filter */}
+          <select
+            value={leadStatusFilter}
+            onChange={e => setLeadStatusFilter(e.target.value)}
+            style={{ padding: "8px 12px", border: "1px solid #cbd6e2", borderRadius: 6, fontSize: 14, color: "#33475b", backgroundColor: "#fff" }}
+          >
+            {LEAD_STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+
+          {/* Sort */}
+          <select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value)}
+            style={{ padding: "8px 12px", border: "1px solid #cbd6e2", borderRadius: 6, fontSize: 14, color: "#33475b", backgroundColor: "#fff" }}
+          >
+            {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+
+          {/* Clear filters */}
+          {(search || lifecycleFilter || leadStatusFilter) && (
+            <button
+              onClick={() => { setSearch(""); setLifecycleFilter(""); setLeadStatusFilter(""); }}
+              style={{ padding: "8px 12px", border: "none", borderRadius: 6, fontSize: 13, color: "#ff7a59", cursor: "pointer", backgroundColor: "transparent" }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        {/* ─── Bulk actions bar ───────────────────────────────── */}
+        {selectedIds.size > 0 && (
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: "10px 16px",
+            backgroundColor: "#fff3e0",
+            borderRadius: 8,
+            marginBottom: 12,
+            border: "1px solid #ffcc80",
+          }}>
+            <span style={{ fontSize: 14, fontWeight: 600, color: "#33475b" }}>
+              {selectedIds.size} selected
+            </span>
+            <button
+              onClick={handleBulkDelete}
+              style={{ padding: "6px 12px", backgroundColor: "#d93025", color: "#fff", border: "none", borderRadius: 6, fontSize: 13, cursor: "pointer" }}
+            >
+              Delete
+            </button>
+            <button
+              onClick={() => setSelectedIds(new Set())}
+              style={{ padding: "6px 12px", backgroundColor: "transparent", color: "#33475b", border: "1px solid #cbd6e2", borderRadius: 6, fontSize: 13, cursor: "pointer" }}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {/* ─── Error ──────────────────────────────────────────── */}
+        {error && (
+          <div style={{ padding: "12px 16px", backgroundColor: "#fdecea", borderRadius: 8, marginBottom: 16, border: "1px solid #f5c6cb", color: "#721c24" }}>
+            ⚠️ {error}
+          </div>
+        )}
+
+        {/* ─── Table ──────────────────────────────────────────── */}
+        <div style={{ backgroundColor: "#fff", borderRadius: 8, border: "1px solid #eaf0f6", overflow: "hidden" }}>
+          {loading ? (
+            <div style={{ padding: 40, textAlign: "center", color: "#7c98b6" }}>Loading companies...</div>
+          ) : companies.length === 0 ? (
+            <div style={{ padding: 60, textAlign: "center" }}>
+              <div style={{ fontSize: 48, marginBottom: 12 }}>🏢</div>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: "#33475b", marginBottom: 8 }}>No companies found</h3>
+              <p style={{ color: "#7c98b6", marginBottom: 16 }}>
+                {search || lifecycleFilter || leadStatusFilter
+                  ? "Try adjusting your filters"
+                  : "Get started by creating your first company"}
+              </p>
+              {!search && !lifecycleFilter && !leadStatusFilter && (
+                <Link href="/companies/new" style={{
+                  padding: "10px 20px", backgroundColor: "#ff7a59", color: "#fff",
+                  borderRadius: 6, textDecoration: "none", fontWeight: 600,
+                }}>
+                  + Create company
+                </Link>
+              )}
+            </div>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+                <thead>
+                  <tr style={{ backgroundColor: "#f5f6fa", borderBottom: "1px solid #eaf0f6" }}>
+                    <th style={{ padding: "10px 12px", width: 40 }}>
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.size === companies.length && companies.length > 0}
+                        onChange={toggleSelectAll}
+                        style={{ cursor: "pointer" }}
+                      />
+                    </th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600, color: "#33475b", whiteSpace: "nowrap" }}>Company Name</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600, color: "#33475b", whiteSpace: "nowrap" }}>Domain</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600, color: "#33475b", whiteSpace: "nowrap" }}>Industry</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600, color: "#33475b", whiteSpace: "nowrap" }}>City</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600, color: "#33475b", whiteSpace: "nowrap" }}>Lifecycle Stage</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600, color: "#33475b", whiteSpace: "nowrap" }}>Lead Status</th>
+                    <th style={{ padding: "10px 12px", textAlign: "left", fontWeight: 600, color: "#33475b", whiteSpace: "nowrap" }}>Last Activity</th>
+                    <th style={{ padding: "10px 12px", width: 60, textAlign: "right" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {companies.map(company => (
+                    <tr
+                      key={company.id}
+                      style={{
+                        borderBottom: "1px solid #eaf0f6",
+                        backgroundColor: selectedIds.has(company.id) ? "#fff8f0" : "transparent",
+                        transition: "background-color 0.15s",
+                      }}
+                      onMouseEnter={e => { if (!selectedIds.has(company.id)) (e.currentTarget as HTMLElement).style.backgroundColor = "#fafbfc"; }}
+                      onMouseLeave={e => { if (!selectedIds.has(company.id)) (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
+                    >
+                      <td style={{ padding: "10px 12px" }}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(company.id)}
+                          onChange={() => toggleSelect(company.id)}
+                          style={{ cursor: "pointer" }}
+                        />
+                      </td>
+                      <td style={{ padding: "10px 12px" }}>
+                        <Link href={`/companies/${company.id}`} style={{ color: "#0b5cab", textDecoration: "none", fontWeight: 500 }}>
+                          {company.name}
+                        </Link>
+                      </td>
+                      <td style={{ padding: "10px 12px", color: "#33475b" }}>
+                        {company.domain ? (
+                          <a href={`https://${company.domain}`} target="_blank" rel="noopener noreferrer" style={{ color: "#0b5cab", textDecoration: "none" }}>
+                            {company.domain}
+                          </a>
+                        ) : "—"}
+                      </td>
+                      <td style={{ padding: "10px 12px", color: "#33475b" }}>{company.industry || "—"}</td>
+                      <td style={{ padding: "10px 12px", color: "#33475b" }}>{company.city || "—"}</td>
+                      <td style={{ padding: "10px 12px" }}>
+                        <Badge value={company.lifecycleStage} colors={LIFECYCLE_COLORS} />
+                      </td>
+                      <td style={{ padding: "10px 12px" }}>
+                        <Badge value={company.leadStatus} colors={LEAD_STATUS_COLORS} />
+                      </td>
+                      <td style={{ padding: "10px 12px", color: "#7c98b6", whiteSpace: "nowrap" }}>{formatDate(company.lastActivityDate)}</td>
+                      <td style={{ padding: "10px 12px", textAlign: "right" }}>
+                        <button
+                          onClick={() => handleDelete(company.id)}
+                          aria-label="Delete company"
+                          style={{ background: "none", border: "none", cursor: "pointer", color: "#d93025", padding: "4px 8px", fontSize: 16 }}
+                          title="Delete"
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* ─── Pagination ─────────────────────────────────────── */}
+        {!loading && companies.length > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 16, padding: "12px 0" }}>
+            <span style={{ fontSize: 13, color: "#7c98b6" }}>
+              Showing {((page - 1) * pagination.limit) + 1}–{Math.min(page * pagination.limit, pagination.total)} of {pagination.total}
+            </span>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                style={{
+                  padding: "6px 12px", border: "1px solid #cbd6e2", borderRadius: 6,
+                  backgroundColor: page <= 1 ? "#f5f6fa" : "#fff", cursor: page <= 1 ? "default" : "pointer",
+                  fontSize: 13, color: "#33475b",
+                }}
+              >
+                ← Prev
+              </button>
+              <span style={{ fontSize: 13, color: "#33475b", padding: "0 8px" }}>
+                Page {page} of {pagination.totalPages || 1}
+              </span>
+              <button
+                onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
+                disabled={page >= pagination.totalPages}
+                style={{
+                  padding: "6px 12px", border: "1px solid #cbd6e2", borderRadius: 6,
+                  backgroundColor: page >= pagination.totalPages ? "#f5f6fa" : "#fff",
+                  cursor: page >= pagination.totalPages ? "default" : "pointer",
+                  fontSize: 13, color: "#33475b",
+                }}
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </AppLayout>
   );
 }

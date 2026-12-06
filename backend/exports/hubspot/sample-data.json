@@ -1,0 +1,123 @@
+{
+  "contacts": [
+    {
+      "id": "101",
+      "properties": {
+        "email": "john.doe@example.com",
+        "firstname": "John",
+        "lastname": "Doe",
+        "phone": "+1-555-0100",
+        "company": "Acme Corp",
+        "lifecyclestage": "lead",
+        "hs_lead_status": "new",
+        "preferred_channels": "email,phone",
+        "favorite_content_topics": "sales,marketing",
+        "hubspot_owner_id": "12345",
+        "createdate": "2024-01-15T10:30:00.000Z",
+        "lastmodifieddate": "2024-06-20T14:45:00.000Z"
+      }
+    },
+    {
+      "id": "102",
+      "properties": {
+        "email": "jane.smith@example.com",
+        "firstname": "Jane",
+        "lastname": "Smith",
+        "phone": "+1-555-0200",
+        "company": "Tech Startup Inc",
+        "lifecyclestage": "customer",
+        "hs_lead_status": "qualified",
+        "preferred_channels": "email",
+        "hubspot_owner_id": "12345",
+        "createdate": "2024-02-01T08:00:00.000Z",
+        "lastmodifieddate": "2024-07-10T16:20:00.000Z"
+      }
+    }
+  ],
+  "companies": [
+    {
+      "id": "201",
+      "properties": {
+        "name": "Acme Corp",
+        "domain": "acme.com",
+        "industry": "manufacturing",
+        "numberofemployees": "500",
+        "description": "Leading manufacturer of industrial equipment",
+        "city": "New York",
+        "country": "US",
+        "phone": "+1-555-0300",
+        "lifecyclestage": "customer",
+        "hs_lead_status": "qualified",
+        "hubspot_owner_id": "12345",
+        "last_contacted_date": "2024-06-15T09:00:00.000Z",
+        "last_activity_date": "2024-06-15T09:00:00.000Z",
+        "createdate": "2023-11-01T12:00:00.000Z",
+        "lastmodifieddate": "2024-06-15T09:00:00.000Z"
+      }
+    },
+    {
+      "id": "202",
+      "properties": {
+        "name": "Tech Startup Inc",
+        "domain": "techstartup.io",
+        "industry": "software",
+        "numberofemployees": "50",
+        "description": "SaaS platform for startups",
+        "city": "San Francisco",
+        "country": "US",
+        "lifecyclestage": "lead",
+        "hs_lead_status": "new",
+        "hubspot_owner_id": "12345",
+        "createdate": "2024-01-20T14:00:00.000Z",
+        "lastmodifieddate": "2024-07-01T10:30:00.000Z"
+      }
+    }
+  ],
+  "deals": [
+    {
+      "id": "301",
+      "properties": {
+        "name": "Acme Corp - Enterprise License",
+        "description": "Annual enterprise license renewal",
+        "amount": "50000",
+        "currency": "USD",
+        "dealstage": "contractsend",
+        "pipeline": "default",
+        "closedate": "2024-08-01T00:00:00.000Z",
+        "hs_date_entered_closedwon": "",
+        "hubspot_owner_id": "12345",
+        "createdate": "2024-05-01T10:00:00.000Z",
+        "lastmodifieddate": "2024-06-15T09:00:00.000Z"
+      }
+    }
+  ],
+  "tickets": [
+    {
+      "id": "401",
+      "properties": {
+        "subject": "Support Request - API Integration",
+        "description": "Customer needs help with API integration",
+        "priority": "high",
+        "status": "open",
+        "hubspot_owner_id": "12345",
+        "createdate": "2024-06-10T08:00:00.000Z",
+        "lastmodifieddate": "2024-06-10T08:00:00.000Z"
+      }
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "501",
+      "properties": {
+        "name": "Q3 Email Campaign",
+        "type": "email",
+        "status": "active",
+        "budget": "10000",
+        "start_date": "2024-07-01T00:00:00.000Z",
+        "end_date": "2024-09-30T23:59:59.000Z",
+        "createdate": "2024-06-01T12:00:00.000Z",
+        "lastmodifieddate": "2024-06-15T14:00:00.000Z"
+      }
+    }
+  ]
+}

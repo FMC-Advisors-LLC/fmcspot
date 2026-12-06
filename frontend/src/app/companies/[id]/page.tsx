@@ -16,6 +16,13 @@ interface Company {
   industry?: string;
   size?: string;
   description?: string;
+  city?: string;
+  countryRegion?: string;
+  phoneNumber?: string;
+  lifecycleStage?: string;
+  leadStatus?: string;
+  lastContactedAt?: string;
+  lastActivityDate?: string;
   createdAt: string;
   contacts?: Array<{ id: string; firstName?: string; lastName?: string; email?: string; phone?: string }>;
   deals?: Array<{ id: string; title: string; amount?: string; stage?: { name: string } }>;
@@ -273,15 +280,73 @@ function CompanyDetailPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Domain</dt>
-                <dd style={{ margin: 0 }}>{company.domain || "—"}</dd>
+                <dd style={{ margin: 0 }}>
+                  {company.domain ? (
+                    <a href={`https://${company.domain}`} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", textDecoration: "none" }}>
+                      {company.domain}
+                    </a>
+                  ) : "—"}
+                </dd>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Industry</dt>
                 <dd style={{ margin: 0 }}>{company.industry || "—"}</dd>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>City</dt>
+                <dd style={{ margin: 0 }}>{company.city || "—"}</dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Country/Region</dt>
+                <dd style={{ margin: 0 }}>{company.countryRegion || "—"}</dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Phone</dt>
+                <dd style={{ margin: 0 }}>
+                  {company.phoneNumber ? (
+                    <a href={`tel:${company.phoneNumber}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
+                      {company.phoneNumber}
+                    </a>
+                  ) : "—"}
+                </dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Lifecycle Stage</dt>
+                <dd style={{ margin: 0 }}>
+                  {company.lifecycleStage ? (
+                    <span className="badge" style={{
+                      backgroundColor: company.lifecycleStage === 'customer' ? '#e6f9e6' : 
+                                      company.lifecycleStage === 'lead' ? '#e5f0ff' : '#f5f6fa',
+                      color: company.lifecycleStage === 'customer' ? '#1a7f37' : 
+                            company.lifecycleStage === 'lead' ? '#0b5cab' : '#7c98b6',
+                    }}>
+                      {company.lifecycleStage.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())}
+                    </span>
+                  ) : "—"}
+                </dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Lead Status</dt>
+                <dd style={{ margin: 0 }}>
+                  {company.leadStatus ? (
+                    <span className="badge" style={{
+                      backgroundColor: company.leadStatus === 'qualified' ? '#e6f9e6' : 
+                                      company.leadStatus === 'new' ? '#e5f0ff' : '#f5f6fa',
+                      color: company.leadStatus === 'qualified' ? '#1a7f37' : 
+                            company.leadStatus === 'new' ? '#0b5cab' : '#7c98b6',
+                    }}>
+                      {company.leadStatus.replace(/^./, s => s.toUpperCase())}
+                    </span>
+                  ) : "—"}
+                </dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Size</dt>
                 <dd style={{ margin: 0 }}>{company.size ? `${company.size} employees` : "—"}</dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
+                <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Last Contacted</dt>
+                <dd style={{ margin: 0 }}>{company.lastContactedAt ? new Date(company.lastContactedAt).toLocaleDateString() : "—"}</dd>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Created</dt>

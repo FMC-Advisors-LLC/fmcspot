@@ -4,17 +4,98 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
-import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { getAuthHeaders } from "@/lib/api";
+
+/* ─── Types ─────────────────────────────────────────────────────── */
+
+interface Stats {
+  contacts: number;
+  companies: number;
+  deals: number;
+  pipelineValue: number;
+  openDeals: number;
+  activities: number;
+}
+
+interface RecentActivity {
+  id: string;
+  type: string;
+  subject: string;
+  createdAt: string;
+}
+
+interface DealByStage {
+  stage: string;
+  count: number;
+  value: number;
+}
+
+/* ─── Stat Card ─────────────────────────────────────────────────── */
+
+function StatCard({ label, value, icon, color, href }: {
+  label: string;
+  value: string | number;
+  icon: string;
+  color: string;
+  href: string;
+}) {
+  return (
+    <Link href={href} style={{ textDecoration: "none" }}>
+      <div style={{
+        padding: 20,
+        backgroundColor: "#fff",
+        borderRadius: 8,
+        border: "1px solid #eaf0f6",
+        transition: "box-shadow 0.2s, transform 0.2s",
+        cursor: "pointer",
+      }}
+        onMouseEnter={e => {
+          (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 12px rgba(0,0,0,0.08)";
+          (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
+        }}
+        onMouseLeave={e => {
+          (e.currentTarget as HTMLElement).style.boxShadow = "none";
+          (e.currentTarget as HTMLElement).style.transform = "none";
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+          <span style={{ fontSize: 24 }}>{icon}</span>
+          <span style={{ fontSize: 13, color: "#7c98b6", fontWeight: 500 }}>{label}</span>
+        </div>
+        <div style={{ fontSize: 28, fontWeight: 700, color }}>{value}</div>
+      </div>
+    </Link>
+  );
+}
+
+/* ─── Activity Icon ─────────────────────────────────────────────── */
+
+function activityIcon(type: string): string {
+  const t = type.toLowerCase();
+  if (t.includes("call")) return "📞";
+  if (t.includes("email")) return "✉️";
+  if (t.includes("meeting")) return "📅";
+  if (t.includes("note")) return "📝";
+  if (t.includes("task")) return "✅";
+  return "📌";
+}
+
+/* ─── Main Component ────────────────────────────────────────────── */
 
 function DashboardPage() {
   const router = useRouter();
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState<Stats>({
     contacts: 0,
     companies: 0,
     deals: 0,
-    tasks: 0,
+    pipelineValue: 0,
+    openDeals: 0,
+    activities: 0,
   });
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [dealsByStage, setDealsByStage] = useState<DealByStage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -23,236 +104,320 @@ function DashboardPage() {
       return;
     }
 
-    Promise.all([
-      fetch("/api/contacts", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch("/api/companies", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch("/api/deals", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch("/api/tasks", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-    ])
-      .then(([contacts, companies, deals, tasks]) => {
-        // Handle API response format: {data: [...]} or direct array
-        const contactCount = Array.isArray(contacts) ? contacts.length : (contacts.data?.length || contacts.total || 0);
-        const companyCount = Array.isArray(companies) ? companies.length : (companies.data?.length || companies.total || 0);
-        const dealCount = Array.isArray(deals) ? deals.length : (deals.data?.length || deals.total || 0);
-        const taskCount = Array.isArray(tasks) ? tasks.length : (tasks.data?.length || tasks.total || 0);
-        
+    const loadDashboard = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        // Load stats in parallel
+        const [contactsRes, companiesRes, dealsRes, activitiesRes] = await Promise.all([
+          fetch("/api/contacts?limit=1", { headers: getAuthHeaders() }),
+          fetch("/api/companies?limit=1", { headers: getAuthHeaders() }),
+          fetch("/api/deals?limit=100", { headers: getAuthHeaders() }),
+          fetch("/api/activities?limit=10", { headers: getAuthHeaders() }),
+        ]);
+
+        const contactsData = await contactsRes.json();
+        const companiesData = await companiesRes.json();
+        const dealsData = await dealsRes.json();
+        const activitiesData = await activitiesRes.json();
+
+        const deals = dealsData.data || [];
+        const openDeals = deals.filter((d: any) => !d.closedAt);
+        const pipelineValue = openDeals.reduce((sum: number, d: any) => sum + (Number(d.amount) || 0), 0);
+
         setStats({
-          contacts: contactCount,
-          companies: companyCount,
-          deals: dealCount,
-          tasks: taskCount,
+          contacts: contactsData.pagination?.total || 0,
+          companies: companiesData.pagination?.total || 0,
+          deals: dealsData.pagination?.total || 0,
+          pipelineValue,
+          openDeals: openDeals.length,
+          activities: activitiesData.pagination?.total || 0,
         });
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+
+        setRecentActivities((activitiesData.data || []).slice(0, 10));
+
+        // Group deals by stage
+        const stageMap: Record<string, { count: number; value: number }> = {};
+        deals.forEach((d: any) => {
+          const stageName = d.stage?.name || "Unknown";
+          if (!stageMap[stageName]) stageMap[stageName] = { count: 0, value: 0 };
+          stageMap[stageName].count++;
+          stageMap[stageName].value += Number(d.amount) || 0;
+        });
+        setDealsByStage(
+          Object.entries(stageMap).map(([stage, data]) => ({
+            stage,
+            count: data.count,
+            value: data.value,
+          })).sort((a, b) => b.value - a.value)
+        );
+      } catch (err: any) {
+        console.error("Failed to load dashboard:", err);
+        setError(err.message || "Failed to load dashboard");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadDashboard();
   }, [router]);
 
-  const statCards = [
-    {
-      label: "Contacts",
-      value: stats.contacts,
-      href: "/contacts",
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <circle cx="10" cy="7" r="3" />
-          <path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6" />
-        </svg>
-      ),
-      color: "var(--info)",
-      bg: "var(--info-bg)",
-    },
-    {
-      label: "Companies",
-      value: stats.companies,
-      href: "/companies",
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="4" y="6" width="12" height="11" rx="1" />
-          <path d="M7 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
-          <path d="M8 10h4M8 13h4" />
-        </svg>
-      ),
-      color: "var(--success)",
-      bg: "var(--success-bg)",
-    },
-    {
-      label: "Deals",
-      value: stats.deals,
-      href: "/deals",
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="M3 17l4-4 3 3 7-7" />
-          <path d="M14 6h3v3" />
-        </svg>
-      ),
-      color: "var(--accent)",
-      bg: "var(--accent-light)",
-    },
-    {
-      label: "Tasks",
-      value: stats.tasks,
-      href: "/tasks",
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="M9 11l2 2 4-4" />
-          <rect x="3" y="3" width="14" height="14" rx="2" />
-        </svg>
-      ),
-      color: "var(--warning)",
-      bg: "var(--warning-bg)",
-    },
-  ];
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const formatDate = (d: string) => {
+    const date = new Date(d);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
 
   if (loading) {
     return (
-      <div>
-        <div style={{ marginBottom: 32 }}>
-          <div style={{ 
-            height: 36, 
-            width: 200, 
-            background: 'var(--surface-hover)', 
-            borderRadius: 'var(--radius)',
-            marginBottom: 12,
-            animation: 'pulse 2s ease-in-out infinite'
-          }} />
-          <div style={{ 
-            height: 20, 
-            width: 300, 
-            background: 'var(--surface-hover)', 
-            borderRadius: 'var(--radius)',
-            animation: 'pulse 2s ease-in-out infinite'
-          }} />
-        </div>
-        <div className="stats-grid">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="stat-card" style={{ opacity: 0.6 }}>
-              <div className="stat-card-header">
-                <div style={{ 
-                  height: 16, 
-                  width: 80, 
-                  background: 'var(--surface-hover)', 
-                  borderRadius: 'var(--radius-sm)' 
-                }} />
-                <div style={{ 
-                  width: 40, 
-                  height: 40, 
-                  background: 'var(--surface-hover)', 
-                  borderRadius: 'var(--radius)' 
-                }} />
-              </div>
-              <div style={{ 
-                height: 32, 
-                width: 60, 
-                background: 'var(--surface-hover)', 
-                borderRadius: 'var(--radius)',
-                marginBottom: 8
-              }} />
-              <div style={{ 
-                height: 16, 
-                width: 70, 
-                background: 'var(--surface-hover)', 
-                borderRadius: 'var(--radius-sm)' 
-              }} />
-            </div>
-          ))}
-        </div>
-        <style jsx>{`
-          @keyframes pulse {
-            0%, 100% {
-              opacity: 1;
-            }
-            50% {
-              opacity: 0.5;
-            }
-          }
-        `}</style>
+      <div style={{ padding: 40, textAlign: "center", color: "#7c98b6" }}>
+        Loading dashboard...
       </div>
     );
   }
 
   return (
-    <div>
-      <div style={{ marginBottom: 32 }}>
-        <h1 style={{ 
-          fontSize: 28, 
-          fontWeight: 700, 
-          color: "var(--text)", 
-          marginBottom: 8,
-          letterSpacing: '-0.02em'
-        }}>
-          Dashboard
-        </h1>
-        <p style={{ 
-          fontSize: 15, 
-          color: "var(--text-secondary)",
-          lineHeight: 1.5
-        }}>
-          Welcome back. Here's what's happening with your CRM.
-        </p>
+    <div style={{ padding: "24px", maxWidth: 1400, margin: "0 auto" }}>
+      {/* ─── Header ─────────────────────────────────────────── */}
+      <div style={{ marginBottom: 24 }}>
+        <h1 style={{ fontSize: 24, fontWeight: 700, color: "#33475b", margin: 0 }}>Dashboard</h1>
+        <p style={{ color: "#7c98b6", marginTop: 4 }}>Welcome back! Here&apos;s what&apos;s happening.</p>
       </div>
 
-      <div className="stats-grid">
-        {statCards.map((stat) => (
-          <Link 
-            key={stat.label} 
-            href={stat.href} 
-            style={{ 
-              textDecoration: "none",
-              display: 'block'
-            }}
-          >
-            <div className="stat-card">
-              <div className="stat-card-header">
-                <div className="stat-card-label">{stat.label}</div>
-                <div
-                  className="stat-card-icon"
-                  style={{ background: stat.bg, color: stat.color }}
-                >
-                  {stat.icon}
-                </div>
-              </div>
-              <div className="stat-card-value">{stat.value}</div>
-              <div className="stat-card-trend positive">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M7 11V3M7 3l-3 3M7 3l3 3" />
-                </svg>
-                <span>Active</span>
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      {stats.contacts === 0 && stats.companies === 0 && stats.deals === 0 && (
-        <div className="card" style={{ marginTop: 32 }}>
-          <div className="empty-state">
-            <div className="empty-state-icon">🚀</div>
-            <div className="empty-state-title">Get started with FMCSpot</div>
-            <div className="empty-state-description">
-              Add your first contacts, companies, and deals to start managing your sales pipeline.
-            </div>
-            <div style={{ 
-              display: "flex", 
-              gap: 12, 
-              justifyContent: "center",
-              flexWrap: 'wrap'
-            }}>
-              <Link href="/contacts" className="btn btn-primary">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M8 3v10M3 8h10" />
-                </svg>
-                Add Contact
-              </Link>
-              <Link href="/companies" className="btn btn-secondary">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M8 3v10M3 8h10" />
-                </svg>
-                Add Company
-              </Link>
-            </div>
-          </div>
+      {/* ─── Error ──────────────────────────────────────────── */}
+      {error && (
+        <div style={{ padding: "12px 16px", backgroundColor: "#fdecea", borderRadius: 8, marginBottom: 16, border: "1px solid #f5c6cb", color: "#721c24" }}>
+          ⚠️ {error}
         </div>
       )}
+
+      {/* ─── Stats Grid ─────────────────────────────────────── */}
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+        gap: 16,
+        marginBottom: 24,
+      }}>
+        <StatCard
+          label="Total Contacts"
+          value={stats.contacts}
+          icon="👥"
+          color="#0b5cab"
+          href="/contacts"
+        />
+        <StatCard
+          label="Total Companies"
+          value={stats.companies}
+          icon="🏢"
+          color="#00a389"
+          href="/companies"
+        />
+        <StatCard
+          label="Open Deals"
+          value={stats.openDeals}
+          icon="💰"
+          color="#d46b08"
+          href="/deals"
+        />
+        <StatCard
+          label="Pipeline Value"
+          value={formatCurrency(stats.pipelineValue)}
+          icon="📈"
+          color="#1a7f37"
+          href="/deals"
+        />
+      </div>
+
+      {/* ─── Main Content Grid ──────────────────────────────── */}
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))",
+        gap: 20,
+      }}>
+        {/* ─── Recent Activity ──────────────────────────────── */}
+        <div style={{
+          backgroundColor: "#fff",
+          borderRadius: 8,
+          border: "1px solid #eaf0f6",
+          overflow: "hidden",
+        }}>
+          <div style={{
+            padding: "16px 20px",
+            borderBottom: "1px solid #eaf0f6",
+            fontWeight: 600,
+            fontSize: 16,
+            color: "#33475b",
+          }}>
+            Recent Activity
+          </div>
+          <div style={{ padding: 0 }}>
+            {recentActivities.length === 0 ? (
+              <div style={{ padding: 40, textAlign: "center", color: "#7c98b6" }}>
+                No recent activity
+              </div>
+            ) : (
+              recentActivities.map(activity => (
+                <div
+                  key={activity.id}
+                  style={{
+                    padding: "12px 20px",
+                    borderBottom: "1px solid #eaf0f6",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 12,
+                  }}
+                >
+                  <span style={{ fontSize: 18 }}>{activityIcon(activity.type)}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 500, fontSize: 14, color: "#33475b", marginBottom: 2 }}>
+                      {activity.subject}
+                    </div>
+                    <div style={{ fontSize: 12, color: "#7c98b6" }}>
+                      {formatDate(activity.createdAt)}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* ─── Deals by Stage ───────────────────────────────── */}
+        <div style={{
+          backgroundColor: "#fff",
+          borderRadius: 8,
+          border: "1px solid #eaf0f6",
+          overflow: "hidden",
+        }}>
+          <div style={{
+            padding: "16px 20px",
+            borderBottom: "1px solid #eaf0f6",
+            fontWeight: 600,
+            fontSize: 16,
+            color: "#33475b",
+          }}>
+            Deals by Stage
+          </div>
+          <div style={{ padding: 20 }}>
+            {dealsByStage.length === 0 ? (
+              <div style={{ textAlign: "center", color: "#7c98b6", padding: 20 }}>
+                No deals yet
+              </div>
+            ) : (
+              dealsByStage.map(item => (
+                <div key={item.stage} style={{ marginBottom: 16 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                    <span style={{ fontSize: 14, fontWeight: 500, color: "#33475b" }}>
+                      {item.stage}
+                    </span>
+                    <span style={{ fontSize: 14, color: "#7c98b6" }}>
+                      {item.count} deal{item.count !== 1 ? "s" : ""} · {formatCurrency(item.value)}
+                    </span>
+                  </div>
+                  <div style={{
+                    height: 8,
+                    backgroundColor: "#eaf0f6",
+                    borderRadius: 4,
+                    overflow: "hidden",
+                  }}>
+                    <div style={{
+                      height: "100%",
+                      backgroundColor: "#ff7a59",
+                      borderRadius: 4,
+                      width: `${(item.value / Math.max(...dealsByStage.map(d => d.value))) * 100}%`,
+                      transition: "width 0.3s ease",
+                    }} />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ─── Quick Actions ──────────────────────────────────── */}
+      <div style={{
+        marginTop: 24,
+        padding: 20,
+        backgroundColor: "#fff",
+        borderRadius: 8,
+        border: "1px solid #eaf0f6",
+      }}>
+        <div style={{ fontWeight: 600, fontSize: 16, color: "#33475b", marginBottom: 16 }}>
+          Quick Actions
+        </div>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <Link
+            href="/contacts/new"
+            style={{
+              padding: "10px 20px",
+              backgroundColor: "#ff7a59",
+              color: "#fff",
+              borderRadius: 6,
+              textDecoration: "none",
+              fontWeight: 600,
+              fontSize: 14,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <span>+</span> Add Contact
+          </Link>
+          <Link
+            href="/companies/new"
+            style={{
+              padding: "10px 20px",
+              backgroundColor: "#00a389",
+              color: "#fff",
+              borderRadius: 6,
+              textDecoration: "none",
+              fontWeight: 600,
+              fontSize: 14,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <span>+</span> Add Company
+          </Link>
+          <Link
+            href="/deals/new"
+            style={{
+              padding: "10px 20px",
+              backgroundColor: "#0b5cab",
+              color: "#fff",
+              borderRadius: 6,
+              textDecoration: "none",
+              fontWeight: 600,
+              fontSize: 14,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <span>+</span> Create Deal
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
@@ -260,9 +425,7 @@ function DashboardPage() {
 export default function Page() {
   return (
     <AppLayout>
-      <ErrorBoundary>
-        <DashboardPage />
-      </ErrorBoundary>
+      <DashboardPage />
     </AppLayout>
   );
 }
