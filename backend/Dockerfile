@@ -1,7 +1,7 @@
-FROM node:20-alpine AS base
+FROM node:20-slim AS base
 
-# Install libssl1.1 compatibility layer for Prisma's native engine
-RUN apk add --no-cache curl postgresql-client openssl1.1-compat
+# Install dependencies for Prisma's native engine
+RUN apt-get update -y && apt-get install -y openssl ca-certificates curl postgresql-client && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 

@@ -102,6 +102,7 @@ model Contact {
   lastName              String?
   phone                 String?
   company               String?
+  companyLogo           String?  // URL to company logo image
   status                String   @default("active") // active, inactive, lead, customer, prospect
   lifecycleStage        String?  // subscriber, lead, marketingqualifiedlead, salesqualifiedlead, opportunity, customer, evangelist, other
   leadStatus            String?  // new, contacting, qualified, unqualified, other

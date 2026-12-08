@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { getAuthHeaders } from "@/lib/api";
+import "./contact-detail.css";
 
 /* ─── Types ──────────────────────────────────────────────────── */
 
@@ -24,6 +25,11 @@ interface ContactDetail {
   favoriteContentTopics?: string;
   createdAt: string;
   updatedAt: string;
+  properties?: Record<string, unknown>;
+  companyContacts?: { id: string; isPrimary: boolean; role?: string; company: { id: string; name: string; domain?: string; industry?: string; city?: string } }[];
+  tasks?: Task[];
+  notes?: Note[];
+  deals?: Deal[];
 }
 
 interface TimelineItem {
@@ -182,6 +188,9 @@ function ContactDetailPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
   const [showNoteModal, setShowNoteModal] = useState(false);
+  const [taskMode, setTaskMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
 
@@ -205,6 +214,9 @@ function ContactDetailPage() {
       if (contactRes.ok) {
         const contactData = await contactRes.json();
         setContact(contactData);
+        setTasks(contactData.tasks || []);
+        setDeals(contactData.deals || []);
+        setNotes(contactData.notes || []);
       }
 
       // Fetch activities
@@ -214,36 +226,6 @@ function ContactDetailPage() {
         setTimeline(data.activities || []);
       }
 
-      // Fetch tasks
-      const taskRes = await fetch(`/api/tasks?contactId=${id}`, { headers });
-      if (taskRes.ok) {
-        const data = await taskRes.json();
-        setTasks(data.data || []);
-      }
-
-      // Fetch deals (filter by contact)
-      const dealRes = await fetch(`/api/deals`, { headers });
-      if (dealRes.ok) {
-        const data = await dealRes.json();
-        const allDeals = data.data || [];
-        // Filter deals that belong to this contact
-        const contactDeals = allDeals.filter((d: Deal & { contact?: { id: string } }) => 
-          d.contact?.id === id
-        );
-        setDeals(contactDeals);
-      }
-
-      // Fetch notes (filter by contact)
-      const noteRes = await fetch(`/api/notes`, { headers });
-      if (noteRes.ok) {
-        const data = await noteRes.json();
-        const allNotes = data.data || [];
-        // Filter notes that belong to this contact
-        const contactNotes = allNotes.filter((n: Note) => 
-          n.contact && (n.contact as any).id === id
-        );
-        setNotes(contactNotes);
-      }
     } catch (error) {
       console.error("Failed to load contact data:", error);
     } finally {
@@ -253,17 +235,19 @@ function ContactDetailPage() {
 
   const handleSaveNote = async () => {
     if (!noteTitle.trim()) return;
-    const res = await fetch(`/api/contacts/${id}/notes`, {
-      method: "POST",
-      headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify({ title: noteTitle, content: noteContent }),
-    });
-    if (res.ok) {
-      setShowNoteModal(false);
-      setNoteTitle("");
-      setNoteContent("");
-      loadData();
-    }
+    setSaving(true);
+    setMessage("");
+    try {
+      const res = await fetch(taskMode ? "/api/tasks" : `/api/contacts/${id}/notes`, {
+        method: "POST",
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify(taskMode ? { title: noteTitle, description: noteContent, contactId: id } : { title: noteTitle, content: noteContent }),
+      });
+      if (!res.ok) throw new Error("Could not save. Please try again.");
+      setShowNoteModal(false); setNoteTitle(""); setNoteContent("");
+      await loadData();
+    } catch { setMessage("Could not save. Please try again."); }
+    finally { setSaving(false); }
   };
 
   const displayName = contact
@@ -294,146 +278,40 @@ function ContactDetailPage() {
     );
   }
 
-  const tabs = [
-    { key: "overview", label: "Overview" },
-    { key: "activity", label: "Activity" },
-    { key: "deals", label: "Deals" },
-    { key: "notes", label: "Notes" },
+  const editUrl = `/contacts/${id}/edit`;
+  const openNote = () => { setTaskMode(false); setShowNoteModal(true); };
+  const openTask = () => { setTaskMode(true); setShowNoteModal(true); };
+  const fields = [
+    ["Email", contact.email], ["Phone", contact.phone], ["Preferred channels", contact.preferredChannels],
+    ["Lead status", contact.leadStatus], ["Lifecycle stage", contact.lifecycleStage],
+    ["Created", new Date(contact.createdAt).toLocaleDateString()],
   ];
+  const activityMenu = <details className="cd-menu"><summary>Create activity</summary><div><button onClick={openNote}>Add note</button><button onClick={openTask}>Create task</button></div></details>;
+  const interactions = <section className="card"><div className="cd-card-heading"><h2>Recent interactions</h2>{activityMenu}</div>
+    {timeline.length ? <ol className="cd-timeline">{timeline.slice(0, 8).map(item => <li key={item.id}><span aria-hidden="true">{getActivityIcon(item.type)}</span><div><strong>{item.subject}</strong>{item.description && <p>{item.description}</p>}<time>{new Date(item.createdAt).toLocaleString()}</time></div></li>)}</ol> : <div className="cd-empty"><svg width="72" height="64" viewBox="0 0 72 64" fill="none" aria-hidden="true"><rect x="15" y="8" width="42" height="48" rx="7" fill="#edf3fa" stroke="#9fb5cf"/><path d="M25 23h22M25 32h22M25 41h12" stroke="#9fb5cf" strokeWidth="2"/></svg><h3>No interactions yet</h3><p>Saved notes, tasks and recorded activity will appear here.</p></div>}
+  </section>;
 
   return (
-    <div>
-      {/* Back Link */}
-      <Link
-        href="/contacts"
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 4,
-          color: "var(--text-muted)",
-          textDecoration: "none",
-          fontSize: 14,
-          marginBottom: 16,
-        }}
-      >
-        <BackIcon />
-        Back to Contacts
-      </Link>
-
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: 24,
-          flexWrap: "wrap",
-          gap: 16,
-        }}
-      >
-        <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-          {/* Avatar */}
-          <div
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: "50%",
-              background: "var(--accent)",
-              color: "white",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 24,
-              fontWeight: 700,
-              flexShrink: 0,
-            }}
-          >
-            {initials}
-          </div>
-
-          {/* Name & Info */}
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, lineHeight: 1.2 }}>
-              {displayName}
-            </h1>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>{contact.email}</span>
-              {contact.company && (
-                <>
-                  <span style={{ color: "var(--text-muted)" }}>·</span>
-                  <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>{contact.company}</span>
-                </>
-              )}
-              <span className={`badge ${getStatusBadge(contact.status)}`}>
-                {capitalize(contact.status)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button className="btn btn-secondary btn-sm" onClick={() => {/* TODO: email action */}}>
-            <EmailIcon />
-            Email
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => {/* TODO: call action */}}>
-            <PhoneIcon />
-            Call
-          </button>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => setShowNoteModal(true)}
-          >
-            <TaskIcon />
-            Add Task
-          </button>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => router.push(`/contacts/${id}/edit`)}
-          >
-            <EditIcon />
-            Edit
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div
-        style={{
-          display: "flex",
-          gap: 0,
-          borderBottom: "2px solid var(--border)",
-          marginBottom: 24,
-        }}
-      >
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            style={{
-              padding: "12px 20px",
-              cursor: "pointer",
-              borderBottom: activeTab === tab.key ? "3px solid var(--accent)" : "3px solid transparent",
-              color: activeTab === tab.key ? "var(--accent)" : "var(--text-secondary)",
-              fontWeight: activeTab === tab.key ? 600 : 400,
-              fontSize: 14,
-              background: "transparent",
-              border: "none",
-              transition: "all 150ms ease",
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab Content */}
-      <div>
+    <div className="contact-detail">
+      <aside className="cd-left">
+        <section className="card cd-profile">
+          <div className="cd-card-heading"><Link href="/contacts"><BackIcon /> Contacts</Link><details className="cd-menu"><summary>Actions</summary><div><Link href={editUrl}>Edit contact</Link><button onClick={openNote}>Add note</button></div></details></div>
+          <div className="cd-avatar">{initials}</div><h1>{displayName}</h1>
+          {(contact.properties?.jobtitle || contact.company) && <p>{[typeof contact.properties?.jobtitle === "string" ? contact.properties.jobtitle : null, contact.company].filter(Boolean).join(" at ")}</p>}
+          <div className="cd-email"><a href={`mailto:${contact.email}`}>{contact.email || "No email"}</a><button aria-label="Copy email" disabled={!contact.email} onClick={async () => { try { await navigator.clipboard.writeText(contact.email); setMessage("Email copied."); } catch { setMessage("Could not copy email."); } }}>⧉</button></div>
+          <div className="cd-quick"><button onClick={openNote}><span>✎</span>Note</button><a href={contact.email ? `mailto:${contact.email}` : undefined} aria-disabled={!contact.email} title={!contact.email ? "No email recorded" : "Open email app"}><span><EmailIcon /></span>Email</a>{contact.phone ? <a href={`tel:${contact.phone}`}><span><PhoneIcon /></span>Call</a> : <button disabled title="No phone recorded"><span><PhoneIcon /></span>Call</button>}<button onClick={openTask}><span><TaskIcon /></span>Task</button><details className="cd-menu"><summary><span>•••</span>More</summary><div><Link href={editUrl}>Edit contact</Link><button onClick={() => setActiveTab("activity")}>View activity</button></div></details></div>
+        </section>
+        <section className="card"><div className="cd-card-heading"><h2>Key information</h2><Link href={editUrl}>Edit</Link></div><dl className="cd-fields">{fields.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value || "Not recorded"}</dd></div>)}</dl></section>
+      </aside>
+      <main className="cd-middle">
+        <nav className="cd-tabs" aria-label="Contact views"><button aria-current={activeTab === "overview" ? "page" : undefined} onClick={() => setActiveTab("overview")}>Catch-up</button><button aria-current={activeTab === "about" ? "page" : undefined} onClick={() => setActiveTab("about")}>About</button><details className="cd-menu"><summary>More ▾</summary><div>{["activity","deals","notes"].map(tab => <button key={tab} onClick={() => setActiveTab(tab)}>{capitalize(tab)}</button>)}</div></details></nav>
+        {message && <p role="status">{message}</p>}
+        {activeTab === "overview" && <><h2 className="cd-overview-title">Overview</h2><section className="card cd-insights"><h2>Contact insights</h2><p>{displayName}{contact.company ? ` is listed with ${contact.company}` : " has no company name recorded"}. Current status: {contact.status || "not recorded"}.</p><p>{tasks.length} associated tasks · {notes.length} notes · {deals.length} deals.</p><p className="cd-muted">Summary of saved contact data · Updated {new Date(contact.updatedAt).toLocaleDateString()}</p></section>{interactions}</>}
+        <div>
         {/* Overview Tab */}
-        {activeTab === "overview" && (
+        {activeTab === "about" && (
           <div className="card">
-            <h3 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 600 }}>Contact Information</h3>
+            <h3 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 600 }}>Contact Information</h3><Link href={editUrl}>Edit properties</Link>
             <dl style={{ margin: 0, fontSize: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--border-light)" }}>
                 <dt style={{ color: "var(--text-muted)", fontWeight: 500 }}>Email</dt>
@@ -684,16 +562,26 @@ function ContactDetailPage() {
         )}
       </div>
 
+      </main>
+      <aside className="cd-right">
+        <section className="card"><div className="cd-card-heading"><h2>Companies ({contact.companyContacts?.length || 0})</h2></div>
+          {contact.companyContacts?.length ? contact.companyContacts.map(association => <div className="cd-association" key={association.id}><Link href={`/companies/${association.company.id}`}>{association.company.name}</Link>{association.isPrimary && <span className="cd-badge">Primary</span>}<p>{[association.role, association.company.industry, association.company.city].filter(Boolean).join(" · ")}</p>{association.company.domain && <p>{association.company.domain}</p>}</div>) : <p className="cd-muted">No linked company records.{contact.company ? ` Company name: ${contact.company}.` : ""}</p>}
+          <Link href={editUrl}>Edit company name</Link><p className="cd-muted">Record associations are not supported by the current editor.</p><button disabled title="Company record association editing is not connected">Add association</button>
+        </section>
+        <section className="card"><div className="cd-card-heading"><h2>Lead stage</h2><Link href={editUrl}>Edit status</Link></div><ol className="cd-stage"><li><span>Lifecycle stage</span><strong>{contact.lifecycleStage || "Not recorded"}</strong></li><li><span>Lead status</span><strong>{contact.leadStatus || "Not recorded"}</strong></li><li><span>Contact status</span><strong>{capitalize(contact.status)}</strong></li></ol><p className="cd-muted">Lifecycle and lead status are read-only in the current editor.</p></section>
+        <section className="card"><div className="cd-card-heading"><h2>Deals ({deals.length})</h2><Link href="/deals">Add</Link></div>{deals.length ? deals.map(deal => <div className="cd-association" key={deal.id}><Link href={`/deals/${deal.id}`}>{deal.title}</Link><p>{deal.stage?.name || "Stage not recorded"} · {formatCurrency(deal.amount)}</p></div>) : <p className="cd-muted">No associated deals.</p>}<p className="cd-muted">Use the deals workspace to create and associate a deal.</p></section>
+        <section className="card"><h2>Campaigns</h2><p className="cd-muted">Not connected. Campaign participation is not available in this contact view.</p></section>
+      </aside>
       {/* Note Modal */}
       {showNoteModal && (
         <div
           className="modal-overlay"
           onClick={() => setShowNoteModal(false)}
         >
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: "0 0 16px", fontSize: 18, fontWeight: 600 }}>Add Note</h3>
+          <div className="modal-content" role="dialog" aria-modal="true" aria-label={taskMode ? "Create task" : "Add note"} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: "0 0 16px", fontSize: 18, fontWeight: 600 }}>{taskMode ? "Create task" : "Add note"}</h3>
             <div className="form-group">
-              <label className="form-label">Title</label>
+              <label className="form-label" htmlFor="cd-note-title">Title</label>
               <input
                 type="text"
                 className="input-field"
@@ -703,7 +591,7 @@ function ContactDetailPage() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Content</label>
+              <label className="form-label" htmlFor="cd-note-content">Content</label>
               <textarea
                 className="input-field"
                 value={noteContent}

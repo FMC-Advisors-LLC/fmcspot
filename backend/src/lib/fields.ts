@@ -56,7 +56,8 @@ export const FIELDS = {
     "email", "firstName", "lastName", "phone", "company", "status", "properties",
   ],
   company: [
-    "name", "domain", "industry", "size", "description", "properties",
+    "name", "domain", "industry", "size", "description", "city", "countryRegion",
+    "phoneNumber", "lifecycleStage", "leadStatus", "ownerId", "properties",
   ],
   deal: [
     "title", "description", "amount", "currency", "stageId", "pipelineId",
@@ -69,4 +70,16 @@ export const FIELDS = {
   note: ["title", "content", "contactId", "companyId", "dealId"],
   pipeline: ["name", "description", "isActive"],
   stage: ["name", "order", "metadata"],
+  activity: [
+    "type", "direction", "subject", "description",
+    "contactId", "companyId", "dealId", "metadata",
+  ],
+  ticket: [
+    "title", "description", "status", "priority",
+    "contactId", "companyId", "dealId", "userId", "properties",
+  ],
+  campaign: [
+    "name", "type", "status", "budget", "startDate", "endDate",
+    "userId", "properties",
+  ],
 } as const;

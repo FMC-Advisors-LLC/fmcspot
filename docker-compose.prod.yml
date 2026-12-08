@@ -30,7 +30,7 @@ services:
 
   backend:
     build:
-      context: ../backend
+      context: ./backend
       dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgresql://${DB_USER:-fmcsport_prod}:${DB_PASSWORD}@postgres:5432/fmcsport
@@ -59,7 +59,7 @@ services:
 
   frontend:
     build:
-      context: ../frontend
+      context: ./frontend
       dockerfile: Dockerfile
     environment:
       NEXT_PUBLIC_API_URL: http://backend:3000/api
