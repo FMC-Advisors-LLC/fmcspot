@@ -104,17 +104,12 @@ async function performSearch(userId: string, filters: SearchFilters) {
     total: 0,
   };
 
-  // Build search conditions
-  const searchConditions: any = { userId };
-
-  // Add text search if query provided
-  if (query) {
-    searchConditions.OR = [
-      { name: { contains: query, mode: "insensitive" } },
-      { email: { contains: query, mode: "insensitive" } },
-      { description: { contains: query, mode: "insensitive" } },
-    ];
-  }
+  const orderBy = (entity: "contact" | "company" | "deal" | "task") => ({
+    [sortBy === "name"
+      ? ({ contact: "firstName", company: "name", deal: "title", task: "title" }[entity])
+      : sortBy === "updatedAt" && entity !== "task" ? "updatedAt" : "createdAt"]:
+      sortOrder === "asc" ? "asc" : "desc",
+  });
 
   // Search contacts
   if (!type || type === "contact") {
@@ -122,19 +117,15 @@ async function performSearch(userId: string, filters: SearchFilters) {
 
     if (query) {
       contactWhere.OR = [
-        { name: { contains: query, mode: "insensitive" } },
+        { firstName: { contains: query, mode: "insensitive" } },
+        { lastName: { contains: query, mode: "insensitive" } },
         { email: { contains: query, mode: "insensitive" } },
-        { title: { contains: query, mode: "insensitive" } },
       ];
-    }
-
-    if (location) {
-      contactWhere.city = { contains: location, mode: "insensitive" };
     }
 
     const contacts = await prisma.contact.findMany({
       where: contactWhere,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: orderBy("contact"),
       take: limit,
       skip: offset,
     });
@@ -164,7 +155,7 @@ async function performSearch(userId: string, filters: SearchFilters) {
 
     const companies = await prisma.company.findMany({
       where: companyWhere,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: orderBy("company"),
       take: limit,
       skip: offset,
     });
@@ -179,32 +170,32 @@ async function performSearch(userId: string, filters: SearchFilters) {
 
     if (query) {
       dealWhere.OR = [
-        { name: { contains: query, mode: "insensitive" } },
+        { title: { contains: query, mode: "insensitive" } },
         { description: { contains: query, mode: "insensitive" } },
       ];
     }
 
     if (status) {
-      dealWhere.stage = status;
+      dealWhere.stage = { name: { equals: status, mode: "insensitive" } };
     }
 
     if (dateRange?.start) {
-      dealWhere.expectedCloseDate = {
-        ...dealWhere.expectedCloseDate,
+      dealWhere.closeDate = {
+        ...dealWhere.closeDate,
         gte: new Date(dateRange.start),
       };
     }
 
     if (dateRange?.end) {
-      dealWhere.expectedCloseDate = {
-        ...dealWhere.expectedCloseDate,
+      dealWhere.closeDate = {
+        ...dealWhere.closeDate,
         lte: new Date(dateRange.end),
       };
     }
 
     const deals = await prisma.deal.findMany({
       where: dealWhere,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: orderBy("deal"),
       take: limit,
       skip: offset,
     });
@@ -244,7 +235,7 @@ async function performSearch(userId: string, filters: SearchFilters) {
 
     const tasks = await prisma.task.findMany({
       where: taskWhere,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: orderBy("task"),
       take: limit,
       skip: offset,
     });

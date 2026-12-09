@@ -293,15 +293,15 @@ export default function Sidebar() {
           className={rowClass}
           aria-expanded={expanded}
           aria-haspopup="true"
-          onClick={() => setOpenKey(expanded ? null : group.key)}
+           onClick={() => setOpenKey(group.key)}
           onMouseEnter={() => setOpenKey(group.key)}
+          onFocus={() => setOpenKey(group.key)}
         >
           {content}
         </button>
 
         {expanded && group.children && (
           <div className="hs-flyout" role="menu" aria-label={`${group.label} menu`}>
-            <div className="hs-flyout-title">{group.label}</div>
             {group.children.map((section, index) => (
               <div key={index} className="hs-flyout-section">
                 {section.map((leaf) => {

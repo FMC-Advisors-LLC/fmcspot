@@ -101,7 +101,7 @@ export default function TopBar() {
   };
 
   return (
-    <header style={{
+    <header className="app-topbar" style={{
       height: 64,
       background: "#ffffff",
       borderBottom: "1px solid #e5e7eb",
