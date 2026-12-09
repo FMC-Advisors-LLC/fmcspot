@@ -2,6 +2,7 @@
 
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
+import SessionGuard from "./SessionGuard";
 import { usePathname } from "next/navigation";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -13,12 +14,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="app-layout">
-      <Sidebar />
-      <div className="main-content">
-        <TopBar />
-        <main className="page-container">{children}</main>
+    <SessionGuard>
+      <div className="app-layout">
+        <Sidebar />
+        <div className="main-content">
+          <TopBar />
+          <main className="page-container">{children}</main>
+        </div>
       </div>
-    </div>
+    </SessionGuard>
   );
 }

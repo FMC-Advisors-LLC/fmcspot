@@ -34,3 +34,6 @@ ops/env.production
 
 # Local backups
 backups/
+
+# Production credentials must never be committed
+backend/.env.prod

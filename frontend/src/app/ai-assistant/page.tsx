@@ -57,13 +57,13 @@ export default function AIAssistantPage() {
   const getTypeIcon = (type: string) => {
     switch (type) {
       case "contact":
-        "👤";
+        return "👤";
       case "company":
-        "🏢";
+        return "🏢";
       case "deal":
-        "💼";
+        return "💼";
       case "task":
-        "✓";
+        return "✓";
       default:
         "💡";
     }

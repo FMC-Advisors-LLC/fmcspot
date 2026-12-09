@@ -1,0 +1,321 @@
+/* ─── HubSpot-style dark sidebar ─────────────────────────────── */
+
+.hs-sidebar {
+  --hs-bg: #2b2b32;
+  --hs-bg-hover: #38383f;
+  --hs-bg-active: #414149;
+  --hs-text: #f5f5f7;
+  --hs-text-muted: #c6c6ce;
+  --hs-border: rgba(255, 255, 255, 0.12);
+  --hs-accent: #00bda5;
+
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 240px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--hs-bg);
+  color: var(--hs-text);
+  border-right: 1px solid rgba(0, 0, 0, 0.25);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow: visible;
+}
+
+.hs-sidebar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.hs-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+
+/* Left accent edge, as in the reference */
+.hs-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--hs-accent);
+  opacity: 0.85;
+}
+
+.hs-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+}
+
+.hs-nav-item {
+  position: relative;
+}
+
+.hs-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 16px 9px 19px;
+  border: 0;
+  background: none;
+  color: var(--hs-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.hs-nav-row:hover {
+  background: var(--hs-bg-hover);
+}
+
+.hs-nav-row.is-active {
+  background: var(--hs-bg-active);
+  font-weight: 600;
+}
+
+.hs-nav-row.is-open {
+  background: var(--hs-bg-hover);
+}
+
+.hs-nav-row:focus-visible {
+  outline: 2px solid var(--hs-accent);
+  outline-offset: -2px;
+}
+
+.hs-nav-icon {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  color: var(--hs-text-muted);
+}
+
+.hs-nav-row:hover .hs-nav-icon,
+.hs-nav-row.is-active .hs-nav-icon,
+.hs-nav-row.is-open .hs-nav-icon {
+  color: var(--hs-text);
+}
+
+.hs-nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hs-nav-chevron {
+  flex: 0 0 14px;
+  color: var(--hs-text-muted);
+  transition: transform 0.15s ease;
+}
+
+.hs-nav-row.is-open .hs-nav-chevron {
+  transform: rotate(90deg);
+  color: var(--hs-text);
+}
+
+.hs-divider {
+  height: 1px;
+  margin: 6px 16px;
+  background: var(--hs-border);
+}
+
+/* ─── Flyout submenu ─────────────────────────────────────────── */
+
+.hs-flyout {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: -94px;
+  min-width: 206px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 12px 0;
+  background: #2b2b32;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  z-index: 60;
+  animation: hs-flyout-in 0.12s ease-out;
+}
+
+@keyframes hs-flyout-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.hs-flyout-title {
+  padding: 4px 20px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hs-text-muted);
+}
+
+.hs-flyout-section + .hs-flyout-section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hs-border);
+}
+
+.hs-flyout-link {
+  display: block;
+  padding: 11px 20px;
+  color: var(--hs-text);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.12s ease;
+}
+
+.hs-flyout-link:hover {
+  background: var(--hs-bg-hover);
+}
+
+.hs-flyout-link.is-active {
+  background: var(--hs-bg-active);
+  font-weight: 600;
+}
+
+.hs-flyout-link:focus-visible {
+  outline: 2px solid var(--hs-accent);
+  outline-offset: -2px;
+}
+
+/* ─── More toggle ────────────────────────────────────────────── */
+
+.hs-more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: calc(100% - 32px);
+  margin: 4px 16px 12px;
+  padding: 8px 12px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--hs-text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.hs-more-toggle:hover {
+  background: var(--hs-bg-hover);
+  color: var(--hs-text);
+}
+
+.hs-more-toggle:focus-visible {
+  outline: 2px solid var(--hs-accent);
+  outline-offset: 2px;
+}
+
+.hs-more-chevron {
+  transition: transform 0.15s ease;
+}
+
+.hs-more-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* ─── Footer / upgrade card ──────────────────────────────────── */
+
+.hs-sidebar-footer {
+  margin-top: auto;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--hs-border);
+}
+
+.hs-upgrade {
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hs-upgrade-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hs-text);
+}
+
+.hs-upgrade-btn {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: var(--hs-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.12s ease;
+}
+
+.hs-upgrade-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hs-upgrade-btn:focus-visible {
+  outline: 2px solid var(--hs-accent);
+  outline-offset: 2px;
+}
+
+/* ─── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .hs-sidebar {
+    width: 64px;
+  }
+
+  .hs-nav-label,
+  .hs-nav-chevron,
+  .hs-more-toggle span,
+  .hs-more-chevron,
+  .hs-sidebar-footer {
+    display: none;
+  }
+
+  .hs-nav-row {
+    justify-content: center;
+    padding: 12px 0;
+  }
+
+  .hs-flyout {
+    left: calc(100% + 4px);
+  }
+}
+
+@media (max-width: 600px) {
+  .hs-flyout {
+    min-width: min(206px, calc(100vw - 76px));
+    max-height: calc(100vh - 80px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-sidebar *,
+  .hs-flyout {
+    animation: none !important;
+    transition: none !important;
+  }
+}

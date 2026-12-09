@@ -101,7 +101,7 @@ export default function TopBar() {
   };
 
   return (
-    <header style={{
+    <header className="app-topbar" style={{
       height: 64,
       background: "#ffffff",
       borderBottom: "1px solid #e5e7eb",
@@ -244,6 +244,11 @@ export default function TopBar() {
                   { label: "Company", href: "/companies/new", icon: "🏢" },
                   { label: "Deal", href: "/deals/new", icon: "💰" },
                   { label: "Task", href: "/tasks/new", icon: "✅" },
+                  { label: "Activity", href: "/activities/new", icon: "📌" },
+                  { label: "Ticket", href: "/tickets/new", icon: "🎫" },
+                  { label: "Campaign", href: "/campaigns/new", icon: "📣" },
+                  { label: "Pipeline", href: "/pipelines/new", icon: "📊" },
+                  { label: "Note", href: "/notes/new", icon: "📝" },
                 ].map((item) => (
                   <button
                     key={item.href}

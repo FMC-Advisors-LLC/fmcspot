@@ -14,6 +14,9 @@ import { registerDealsRoutes } from "./modules/deals/dealRoutes.js";
 import { registerPipelinesRoutes } from "./modules/pipelines/pipelineRoutes.js";
 import { registerTasksRoutes } from "./modules/tasks/taskRoutes.js";
 import { registerNotesRoutes } from "./modules/notes/notesRoutes.js";
+import { registerActivitiesRoutes } from "./modules/activities/activityRoutes.js";
+import { registerTicketsRoutes } from "./modules/tickets/ticketRoutes.js";
+import { registerCampaignsRoutes } from "./modules/campaigns/campaignRoutes.js";
 import { registerAuthRoutes } from "./modules/auth/authRoutes.js";
 import { registerFilesRoutes } from "./modules/files/filesRoutes.js";
 import { registerEmailRoutes } from "./modules/email/emailRoutes.js";
@@ -134,6 +137,9 @@ async function registerRoutes() {
   await registerPipelinesRoutes(app);
   await registerTasksRoutes(app);
   await registerNotesRoutes(app);
+  await registerActivitiesRoutes(app);
+  await registerTicketsRoutes(app);
+  await registerCampaignsRoutes(app);
   await registerFilesRoutes(app);
   await registerEmailRoutes(app);
   await registerAIRoutes(app);
@@ -159,12 +165,9 @@ const PORT = process.env.PORT || 3000;
 async function start() {
   await registerPlugins();
   await registerRoutes();
-  // Bind to localhost by default. Tailscale is the only ingress (it proxies to
-  // the frontend, which proxies /api here), so there is no reason to expose the
-  // API to the whole LAN. Set HOST=0.0.0.0 only if something off-host must
-  // reach it directly.
-  await app.listen({ port: Number(PORT), host: process.env.HOST || "127.0.0.1" });
-  console.log(`FMCSpot API running on http://localhost:${PORT}`);
+  // Bind to 0.0.0.0 so other containers on the Docker network can reach it.
+  await app.listen({ port: Number(PORT), host: process.env.HOST || "0.0.0.0" });
+  console.log(`FMCSpot API running on http://0.0.0.0:${PORT}`);
 }
 
 start().catch(console.error);

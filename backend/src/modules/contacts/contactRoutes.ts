@@ -3,14 +3,32 @@ import { pick, FIELDS } from "../../lib/fields.js";
 
 export async function registerContactsRoutes(app: FastifyInstance) {
   // GET /api/contacts — list with pagination, search, filter
-  app.get("/api/contacts", async (request: any, reply: any) => {
-    const query = request.query as { page?: string; limit?: string; search?: string; status?: string };
+  app.get("/api/contacts", {
+    schema: {
+      querystring: {
+        type: "object",
+        properties: {
+          page: { type: "string", pattern: "^[1-9][0-9]*$" },
+          limit: { type: "string", pattern: "^[1-9][0-9]*$" },
+          search: { type: "string" },
+          status: { type: "string" },
+          lifecycleStage: { type: "string", enum: ["subscriber", "lead", "marketingqualifiedlead", "salesqualifiedlead", "opportunity", "customer", "evangelist", "other"] },
+          leadStatus: { type: "string", enum: ["new", "contacting", "qualified", "unqualified", "other"] },
+          sort: { type: "string", enum: ["createdAt:asc", "createdAt:desc", "firstName:asc", "firstName:desc"] },
+        },
+      },
+    },
+  }, async (request: any, reply: any) => {
+    const query = request.query as { page?: string; limit?: string; search?: string; status?: string; lifecycleStage?: string; leadStatus?: string; sort?: string };
     const page = parseInt(query.page || "1");
     const limit = Math.min(parseInt(query.limit || "20"), 100); // cap at 100
     const offset = (page - 1) * limit;
 
     const where: any = {};
     if (query.status) where.status = query.status;
+    if (query.lifecycleStage) where.lifecycleStage = query.lifecycleStage;
+    if (query.leadStatus) where.leadStatus = query.leadStatus;
+    const [sortField, sortDirection] = (query.sort || "createdAt:desc").split(":") as ["createdAt" | "firstName", "asc" | "desc"];
 
     let searchWhere: any = {};
     if (query.search) {
@@ -25,7 +43,7 @@ export async function registerContactsRoutes(app: FastifyInstance) {
     const [contacts, total] = await Promise.all([
       app.prisma.contact.findMany({
         where: { ...where, ...searchWhere },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ [sortField]: sortDirection }, { id: "asc" }],
         skip: offset, take: limit,
       }),
       app.prisma.contact.count({ where: { ...where, ...searchWhere } }),

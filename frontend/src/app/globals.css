@@ -110,6 +110,22 @@ body {
   .main-content {
     margin-left: 0;
   }
+  .app-topbar {
+    gap: 10px;
+    padding-inline: 12px !important;
+    min-width: 0;
+  }
+  .app-topbar form {
+    min-width: 0;
+    width: min(280px, 32vw) !important;
+  }
+  .app-topbar > div:last-child {
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  .app-topbar > div:last-child > div:last-child > button span {
+    display: none;
+  }
 }
 
 .page-container {

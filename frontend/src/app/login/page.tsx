@@ -45,7 +45,7 @@ export default function LoginPage() {
 
       // Store token
       localStorage.setItem("token", data.token);
-      router.push("/");
+      router.push("/dashboard");
     } catch { setError("Network error. Please try again."); }
     finally { setLoading(false); }
   };

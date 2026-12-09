@@ -426,7 +426,7 @@ export default function AdvancedSearchPage() {
                       }}
                     >
                       <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                        {contact.name}
+                        {[contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.email || "Unnamed contact"}
                       </h3>
                       <p style={{ fontSize: 12, color: "#6b7280" }}>{contact.email}</p>
                       {contact.title && (
@@ -504,14 +504,14 @@ export default function AdvancedSearchPage() {
                       }}
                     >
                       <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                        {deal.name}
+                        {deal.title}
                       </h3>
                       <p style={{ fontSize: 12, color: "#6b7280" }}>
-                        Stage: {deal.stage}
+                        Stage: {deal.stage?.name || "—"}
                       </p>
-                      {deal.value && (
+                      {deal.amount != null && (
                         <p style={{ fontSize: 12, color: "#10b981", marginTop: 4 }}>
-                          ${deal.value.toLocaleString()}
+                          ${Number(deal.amount).toLocaleString()}
                         </p>
                       )}
                     </div>
